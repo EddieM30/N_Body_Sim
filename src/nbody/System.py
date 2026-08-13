@@ -2,28 +2,18 @@ from dataclasses import dataclass
 import numpy as np
 
 
-@dataclass
 class System:
-    positions: np.ndarray
-    velocities: np.ndarray
-    masses: np.ndarray
-
-    def __post_init_(self):
-        np.asarray(self.positions, dtype=np.float64)
-        np.asarray(self.velocities, dtype=np.float64)
-        np.asarray(self.masses, dtype=np.float64)
+    def __init__(self, positions: np.ndarray, velocities: np.ndarray, masses: np.ndarray):
+        self.positions = np.asarray(positions, dtype=np.float64)
+        self.velocities = np.asarray(velocities, dtype=np.float64)
+        self.masses = np.asarray(masses, dtype=np.float64)
 
         n = self.masses.shape[0]
-
-        if self.positions != (n, 3):
+        if self.positions.shape != (n, 3):
             raise ValueError(
-                f"positions must have shape ({n}, 3), got {self.positions.shape}"
+                f"positions must have shape ({n}, 3), got ({self.positions.shape})"
             )
-        if self.velocities != (n, 3):
+        if self.velocities.shape != (n, 3):
             raise ValueError(
-                f"velocities must have shape ({n}, 3), got {self.velocities.shape}"
-            )
-        if self.positions != (n, 3):
-            raise ValueError(
-                f"positions must have shape ({n}, 3), got {self.positions.shape}"
+                f"velocities must have shape ({n}, 3), got ({self.velocities.shape})"
             )
