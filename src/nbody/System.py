@@ -17,10 +17,14 @@ class System:
                 f"velocities must have shape ({n}, 3), got {self.velocities.shape}"
             )
 
-    # TODO: add comments explaining the squared-speed-per-body step and why
-    # the final sum collapses to a single scalar (total system energy)
     def compute_kinetic_energy(self):
         speed_squared = self.velocities**2
+
+        # Collapses the three velocity components into a single number per body:
+        # vx^2 + vy^2 + vz^2. Pythagorean Theorem in 3D
         speed_squared = (speed_squared.sum(-1))
         kin_energy_arr = (speed_squared * self.masses) * 0.5
+
+        # Returns the sum of every body's individual kinetic energy into one
+        # number representing the total kinetic energy for the system
         return kin_energy_arr.sum(0)

@@ -1,4 +1,3 @@
-from nbody.system import System
 import numpy as np
 
 G = 2.959e-4  # AU-M☉-day units
@@ -35,19 +34,25 @@ def compute_accelerations(system, G, eps):
     return acceleration
 
 
-# TODO: add comments explaining the 0.5 exponent (plain distance, not cubed
-# like force), the mass_matrix broadcast (pairwise mass products), why the
-# diagonal has to be zeroed explicitly (unlike force, self-energy doesn't
-# cancel on its own here), and why the final sum is divided by 2 (each pair
-# is counted twice in the full matrix)
 def compute_potential_energy(system, G, eps):
     positions = system.positions
     masses = system.masses
 
     denominator = (positions[np.newaxis, :] - positions[:, np.newaxis]) ** 2
 
+    # This gives plain nsoftened distance rather than cubed like previously in
+    # compute_accelerations. This is because potential energy decays slower than acceleration
     denominator = ((denominator.sum(2)) + eps) ** 0.5
+
+    # Produces every pairwise mass product (mass_i * mass_j)
     mass_matrix = masses[:, np.newaxis] * masses[np.newaxis, :]
     PE_matrix = (-1 * G) * mass_matrix / denominator
+
+    # Unlike compute_acceleration where the self interaction canceled out for
+    # free, potential energy has no vector to cancel that interaction out itself
+    # so we use fill_diagonal to do that for us
     np.fill_diagonal(PE_matrix, 0.0)
+
+    # The division by two cancel out that each unique pair has been counted
+    # twice in the full matrix, once in [i, j] and once in [j, i]
     return np.sum(PE_matrix) / 2.0
