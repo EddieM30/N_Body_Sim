@@ -73,6 +73,11 @@ def test_softening_prevents_division_by_zero():
     assert np.all(np.isfinite(acc))
 
 
+# TODO: add a regression test for compute_potential_energy using the
+# scratch/testing.py example (positions/masses/G/eps already hand-verified
+# to -0.003934716901918666)
+
+
 def test_output_shape_matches_number_of_bodies():
     system = System(
         [[0, 0, 0], [3, 2, 5], [5, 4, 2]],
