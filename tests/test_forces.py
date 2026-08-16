@@ -1,6 +1,7 @@
 import numpy as np
 from nbody.system import System
-from nbody.forces import compute_accelerations, compute_potential_energy, G, eps
+from nbody.forces import compute_accelerations, compute_potential_energy
+from nbody.constants import G, eps
 
 
 def test_matches_verified_output():
