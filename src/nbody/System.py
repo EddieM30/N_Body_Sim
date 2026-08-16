@@ -28,3 +28,14 @@ class System:
         # Returns the sum of every body's individual kinetic energy into one
         # number representing the total kinetic energy for the system
         return kin_energy_arr.sum(0)
+
+    def compute_total_momentum(self):
+        velocities = self.velocities
+
+        # TODO: add comments explaining decisions
+        masses = self.masses[:, np.newaxis]
+
+        directional_momentum = velocities * masses
+
+        total_system_momentum = directional_momentum.sum(0)
+        return total_system_momentum
