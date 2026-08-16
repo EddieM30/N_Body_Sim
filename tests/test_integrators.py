@@ -1,6 +1,6 @@
 import numpy as np
 from nbody.system import System
-from nbody.forces import compute_accelerations, G, eps
+from nbody.forces import compute_accelerations, compute_potential_energy, G, eps
 from nbody.integrators import leap_frog_step
 
 
@@ -31,7 +31,76 @@ def test_conserves_energy_over_many_steps():
         [8, 5, 2]
     )
 
-    # TODO: record total energy (system.compute_kinetic_energy() +
-    # compute_potential_energy(system, G, eps)) before stepping, run
-    # leap_frog_step in a loop for many steps, then assert the total energy
-    # afterward stays within a small tolerance of the starting value
+    init_total_energy = system.compute_kinetic_energy(
+    ) + compute_potential_energy(system, G, eps)
+
+    count = 0
+    while (count != 100):
+        leap_frog_step(system, G, eps, 1)
+        count += 1
+
+    end_total_energy = system.compute_kinetic_energy(
+    ) + compute_potential_energy(system, G, eps)
+
+    np.testing.assert_allclose(init_total_energy, end_total_energy, rtol=1e-4)
+
+
+def test_momentum_conservation_over_many_steps():
+    system = System(
+        [[1.5, -2.0, 3.0], [-4.0, 1.0, 0.5],
+         [2.0, 3.5, -1.5], [-1.0, -3.0, 2.5], [0.5, 2.0, -4.0]],
+        [[0.5, -0.2, 0.1], [-0.3, 0.4, -0.1],
+         [0.2, 0.1, 0.3], [-0.1, -0.3, 0.2], [0.4, -0.1, -0.2]],
+        [3.7, 1.2, 5.4, 2.8, 0.9]
+    )
+
+    init_momentum = system.compute_total_momentum()
+
+    count = 0
+    while (count <= 100):
+        leap_frog_step(system, G, eps, 1)
+        count += 1
+
+    end_momentum = system.compute_total_momentum()
+
+    np.testing.assert_allclose(init_momentum, end_momentum, atol=1e-8)
+
+
+def test_single_body_moves_in_straight_line():
+    system = System(
+        [[0, 0, 0]],
+        [[2, 3, 6]],
+        [6]
+    )
+
+    init_pos = [0, 0, 0]
+    final_pos = init_pos + system.velocities * 1 * 100
+
+    count = 0
+    while (count < 100):
+        leap_frog_step(system, G, eps, 1)
+        count += 1
+
+    np.testing.assert_allclose(system.positions, final_pos)
+    np.testing.assert_equal(system.velocities, [[2, 3, 6]])
+
+
+def test_zero_timestep_leaves_system_unchanged():
+    system = System(
+        [[1.5, -2.0, 3.0], [-4.0, 1.0, 0.5],
+         [2.0, 3.5, -1.5], [-1.0, -3.0, 2.5], [0.5, 2.0, -4.0]],
+        [[0.5, -0.2, 0.1], [-0.3, 0.4, -0.1],
+         [0.2, 0.1, 0.3], [-0.1, -0.3, 0.2], [0.4, -0.1, -0.2]],
+        [3.7, 1.2, 5.4, 2.8, 0.9]
+    )
+
+    pos_copy = system.positions.copy()
+    vel_copy = system.velocities.copy()
+
+    count = 0
+    while (count < 100):
+        leap_frog_step(system, G, eps, 0)
+        count += 1
+
+    np.testing.assert_equal(pos_copy, system.positions)
+    np.testing.assert_equal(vel_copy, system.velocities)
