@@ -1,6 +1,6 @@
 import numpy as np
 from nbody.system import System
-from nbody.forces import compute_accelerations, G, eps
+from nbody.forces import compute_accelerations, compute_potential_energy, G, eps
 
 
 def test_matches_verified_output():
@@ -76,6 +76,16 @@ def test_softening_prevents_division_by_zero():
 # TODO: add a regression test for compute_potential_energy using the
 # scratch/testing.py example (positions/masses/G/eps already hand-verified
 # to -0.003934716901918666)
+def test_compute_potential_energy():
+    system = System(
+        [[0, 0, 0], [5, 0, 0], [8, 0, 0]],
+        [[0, 0, 0], [0, 2, 0], [0, 3, 0]],
+        [8, 5, 2]
+    )
+
+    potential_energy = compute_potential_energy(system, G, eps)
+
+    np.testing.assert_allclose(potential_energy, -0.003934716901918666)
 
 
 def test_output_shape_matches_number_of_bodies():
