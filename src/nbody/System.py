@@ -7,6 +7,11 @@ class System:
         self.velocities = np.asarray(velocities, dtype=np.float64)
         self.masses = np.asarray(masses, dtype=np.float64)
 
+        # Shape is checked after converting to arrays above, since plain
+        # Python lists don't have a .shape attribute to check in the first
+        # place. Comparing the full (n, 3) tuple in one shot (rather than
+        # checking ndim and each dimension separately) catches a wrong body
+        # count, wrong dimensionality, and wrong component count all at once
         n = self.masses.shape[0]
         if self.positions.shape != (n, 3):
             raise ValueError(
@@ -32,10 +37,13 @@ class System:
     def compute_total_momentum(self):
         velocities = self.velocities
 
-        # TODO: add comments explaining decisions
+        # Reshape masses from (N,) to (N,1) so it broadcasts against
+        # velocities' (N,3) shape, scaling each body's velocity by its own mass
         masses = self.masses[:, np.newaxis]
 
         directional_momentum = velocities * masses
 
+        # Sums every body's momentum vector into one (3,) total: the system's
+        # combined momentum in x, y, and z, not any single body's
         total_system_momentum = directional_momentum.sum(0)
         return total_system_momentum
