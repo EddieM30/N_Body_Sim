@@ -51,3 +51,27 @@ def test_wrong_dimensionality_raises():
             velocities=[[0, 0, 0], [1, 0, 0]],
             masses=[1.0, 0.001],
         )
+
+
+def test_kinetic_energy_matches_expected_value():
+    system = System(
+        [[0, 0, 0], [5, 0, 0], [8, 0, 0]],
+        [[0, 0, 0], [0, 2, 0], [0, 3, 0]],
+        [8, 5, 2]
+    )
+
+    kinetic_energy = system.compute_kinetic_energy()
+
+    np.testing.assert_allclose(kinetic_energy, 19.0)
+
+
+def test_total_momentum_matches_expected_value():
+    system = System(
+        [[0, 0, 0], [5, 0, 0], [8, 0, 0]],
+        [[0, 0, 0], [0, 2, 0], [0, 3, 0]],
+        [8, 5, 2]
+    )
+
+    total_momentum = system.compute_total_momentum()
+
+    np.testing.assert_allclose(total_momentum, [0, 16, 0])
