@@ -1,0 +1,131 @@
+{
+    "name": "Solar System",
+    "bodies": [
+        {
+            "name": "Sun",
+            "position": [
+                0,
+                0,
+                0
+            ],
+            "velocity": [
+                0,
+                0,
+                0
+            ],
+            "mass": 1.0
+        },
+        {
+            "name": "Mercury",
+            "position": [
+                0.387,
+                0,
+                0
+            ],
+            "velocity": [
+                0,
+                0.02765,
+                0
+            ],
+            "mass": 1.6601e-7
+        },
+        {
+            "name": "Venus",
+            "position": [
+                0.723,
+                0,
+                0
+            ],
+            "velocity": [
+                0,
+                0.02023,
+                0
+            ],
+            "mass": 2.4478e-6
+        },
+        {
+            "name": "Earth",
+            "position": [
+                1.00,
+                0,
+                0
+            ],
+            "velocity": [
+                0,
+                0.01720,
+                0
+            ],
+            "mass": 3.0035e-6
+        },
+        {
+            "name": "Mars",
+            "position": [
+                1.524,
+                0,
+                0
+            ],
+            "velocity": [
+                0,
+                0.01393,
+                0
+            ],
+            "mass": 3.2272e-7
+        },
+        {
+            "name": "Jupiter",
+            "position": [
+                5.203,
+                0,
+                0
+            ],
+            "velocity": [
+                0,
+                0.00754,
+                0
+            ],
+            "mass": 9.5459e-4
+        },
+        {
+            "name": "Saturn",
+            "position": [
+                9.537,
+                0,
+                0
+            ],
+            "velocity": [
+                0,
+                0.00557,
+                0
+            ],
+            "mass": 2.8583e-4
+        },
+        {
+            "name": "Uranus",
+            "position": [
+                19.191,
+                0,
+                0
+            ],
+            "velocity": [
+                0,
+                0.00393,
+                0
+            ],
+            "mass": 4.3662e-5
+        },
+        {
+            "name": "Neptune",
+            "position": [
+                30.069,
+                0,
+                0
+            ],
+            "velocity": [
+                0,
+                0.00314,
+                0
+            ],
+            "mass": 5.1514e-5
+        }
+    ]
+}
