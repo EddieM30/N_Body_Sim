@@ -1,6 +1,6 @@
 import numpy as np
 from nbody.simulation import Simulation
-from nbody.System import System
+from nbody.system import System
 from nbody.constants import G, eps
 from nbody.integrators import leap_frog_step
 

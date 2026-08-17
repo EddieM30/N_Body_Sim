@@ -1,5 +1,5 @@
 import json
-from nbody.System import System
+from nbody.system import System
 
 
 def load_system(filepath):
