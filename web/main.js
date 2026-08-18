@@ -1,4 +1,10 @@
 let pyodide;
+const simCanvas = document.getElementById("simCanvas");
+const ctx = simCanvas.getContext("2d");
+const centerX = simCanvas.width / 2;
+const centerY = simCanvas.height / 2;
+let scale;
+
 
 async function main() {
 
@@ -58,7 +64,9 @@ async function main() {
     // Called from here, inside main(), rather than after it -- main() is
     // async, so calling setupSimulation() separately after main() (instead
     // of awaiting it first) would race ahead before pyodide was assigned
-    setupSimulation();
+    const maxDistance = setupSimulation();
+    scale = Math.min(simCanvas.width, simCanvas.height) / 2 / (maxDistance * 1.2);
+    animate();
 }
 
 function setupSimulation() {
@@ -67,13 +75,50 @@ function setupSimulation() {
     // whitespace on a top-level statement -- indenting this to look
     // "consistent" with the JS around it would break it with an
     // IndentationError
-    pyodide.runPython(`
+
+    // maxDistance is used to determine the scale of the system to ensure that
+    // that the positions of the bodies do not fall of the screen.
+    let maxDistance = pyodide.runPython(`
+import numpy as np
 from nbody.io import load_system
 from nbody.simulation import Simulation
 from nbody.constants import G
         
-system = load_system("examples/two_body.json")
-sim = Simulation(system, G, 1e-6, 1)`);
+system = load_system("examples/solar_system.json")
+sim = Simulation(system, G, 1e-6, 1)
+
+max_distance = max((x**2 + y**2)**.5 for x, y in system.positions[:, :2])
+max_distance`);
+    return maxDistance;
+}
+
+function animate() {
+    // calling sim.step() before fetching positions so what gets drawn reflects
+    // the new state and not the last frame's
+    pyodide.runPython("sim.step()");
+
+    // Python garbage collection cannot get rid of something that JS is still
+    // holding onto. To not use .destroy() would create a memory leak since this
+    // function is potentially running 60x/second
+    let positionsProxy = pyodide.runPython("sim.system.positions");
+    let positions = positionsProxy.toJs();
+    positionsProxy.destroy();
+    ctx.clearRect(0, 0, simCanvas.width, simCanvas.height);
+
+
+    for (const [x, y] of positions) {
+        const pixelX = centerX + x * scale;
+
+        // We use centerY - y to because canvas uses an inverted y-coordinate plane
+        const pixelY = centerY - y * scale;
+        ctx.beginPath();
+        ctx.arc(pixelX, pixelY, 1, 0, 2 * Math.PI);
+        ctx.fill();
+    }
+
+    // This is what creates the loop, rescheduling the animate() function itself until terminated.
+    requestAnimationFrame(animate);
+
 }
 
 main();
