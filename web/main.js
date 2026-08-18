@@ -76,7 +76,7 @@ function setupSimulation() {
     // "consistent" with the JS around it would break it with an
     // IndentationError
 
-    // maxDistance is used to determine the scale of the system to ensure that
+    // maxDistance is used to determine the scale of the system to ensure
     // that the positions of the bodies do not fall of the screen.
     let maxDistance = pyodide.runPython(`
 import numpy as np
