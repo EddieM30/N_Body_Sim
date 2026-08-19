@@ -96,9 +96,11 @@ Beyond standard unit tests (shape validation, known-value regression checks, edg
 
 ## Roadmap
 
-- Barnes-Hut spatial tree, to move beyond O(N²) scaling for larger body counts.
-- Scenario selection in the web demo (currently hardcoded to one scenario).
-- Acceleration reuse between integrator steps, to halve the number of force evaluations per step.
+Versioned by [SemVer](https://semver.org/): a bump is "minor" as long as it stays backward-compatible with everything that already calls into the physics engine, regardless of how large the change feels internally.
+
+- **v1.1.0** — Barnes-Hut spatial tree, to move beyond O(N²) scaling for larger body counts, plus acceleration reuse between integrator steps (halving the number of force evaluations per leapfrog step). Both are drop-in changes to the existing engine, not interface changes.
+- **v1.2.0** — 3D visualization via pygame, as an additional local renderer alongside the existing matplotlib script.
+- **v1.3.0** — a real UI for both the web demo (scenario selection, playback controls) and the pygame renderer.
 
 ## License
 
