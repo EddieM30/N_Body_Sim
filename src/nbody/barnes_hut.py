@@ -1,4 +1,3 @@
-import os
 from nbody.system import System
 
 
@@ -68,5 +67,79 @@ class QuadNode:
 
             return 2  # SW
 
-    def insert(self):
-        pass
+    def _subdivide(self):
+        # Creates subregions from parent's region and places them in self.children
+
+        # All of the children's half_width is half of the parents half_width
+        new_half_width = self.half_width / 2
+
+        # For the four sub-regions, we compute the center x, y coordinates using
+        # the new_half_width.
+        # Subtract from x for west
+        # Add to x for east
+        # Subtract from y for south
+        # Add to y for north.
+        NW = QuadNode(self.center_x - new_half_width,
+                      self.center_y + new_half_width, new_half_width)
+        NE = QuadNode(self.center_x + new_half_width,
+                      self.center_y + new_half_width, new_half_width)
+        SW = QuadNode(self.center_x - new_half_width,
+                      self.center_y - new_half_width, new_half_width)
+        SE = QuadNode(self.center_x + new_half_width,
+                      self.center_y - new_half_width, new_half_width)
+
+        self.children = [NW, NE, SW, SE]
+
+    def insert(self, x, y, mass):
+        # Case 1: empty leaf -- stores the body directly as self.particle
+        if self.particle is None and all(c is None for c in self.children):
+            self.particle = (x, y, mass)
+
+        # Case 2: leaf already holds one body -- subdivide, then re-insert both
+        # existing body and new body into whichever of the four subregions
+        # they belong to (recursive -- can cascade if bodies land in the same
+        # subregion as another body)
+        elif self.particle is not None:
+            old_x, old_y, old_mass = self.particle[0], self.particle[1], self.particle[2]
+            self._subdivide()
+            self.particle = None
+
+            child = self.children[self._quadrant_index(old_x, old_y)]
+            child.insert(old_x, old_y, old_mass)
+
+            child = self.children[self._quadrant_index(x, y)]
+            child.insert(x, y, mass)
+
+        # Case 3: Already subdivided -- route the new body into the correct
+        # existing child via _quadrant_index (recursive -- can cascade if bodies
+        # land in the same subregion as another body)
+        else:
+            child = self.children[self._quadrant_index(x, y)]
+            child.insert(x, y, mass)
+
+        # mass/weighted_position_sum update unconditionally, outside
+        # the if/elif/else -- every node an insertion passes through needs its
+        # aggregate sums updated regardless of which case applies at that node
+        self.mass += mass
+        self.weighted_position_sum[0] += (mass * x)
+        self.weighted_position_sum[1] += (mass * y)
+
+    def __str__(self):
+        return f"""Center_x: {self.center_x}
+Center_y: {self.center_y}
+Half_width: {self.half_width}
+Mass: {self.mass}
+Weighted Position Sum: {self.weighted_position_sum}
+Particle: {self.particle}
+Children: {self.children}"""
+
+    def print_tree(self, depth=0):
+        prefix = "--" * depth
+        if self.particle is not None:
+            print(f"{prefix}Center_x: {self.center_x}, Center_y: {self.center_y}, Half_width: {self.half_width}, Mass: {self.mass}, Particle: {self.particle}")
+        else:
+            print(prefix, "(empty)")
+
+        for child in self.children:
+            if child is not None:
+                child.print_tree(depth + 1)
