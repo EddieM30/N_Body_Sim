@@ -1,3 +1,4 @@
+import numpy as np
 from nbody.system import System
 
 
@@ -12,7 +13,13 @@ class QuadNode:
         self.mass = 0.0
         self.weighted_position_sum = [0.0, 0.0]
 
-        self.particle = None  # Holds a reference to a single particle if it's a leaf
+        # Holds a reference to a single particle if it's a leaf
+        # TODO: once a max-depth cap exists on insert(), a leaf at that cap
+        # needs to hold multiple bodies instead of forcing infinite
+        # subdivision -- this should become a list of (x, y, mass) tuples
+        # (always a list, even for one body, so nothing downstream has to
+        # handle two different shapes) rather than a single tuple or None
+        self.particle = None
 
         # Holds references to subdivided regions of the current region
         # (self.children layout: [NW, NE, SW, SE])
@@ -90,6 +97,13 @@ class QuadNode:
 
         self.children = [NW, NE, SW, SE]
 
+    # TODO: add a max-depth guardrail. Without one, two bodies at the exact
+    # same position (or just very tightly clustered, e.g. a dense real star
+    # cluster) can recurse indefinitely, since no amount of subdivision ever
+    # separates identical/near-identical coordinates -- needs a depth
+    # parameter threaded through the recursive calls, and a fourth case:
+    # leaf already occupied AND at max depth -> append to self.particle
+    # instead of subdividing further
     def insert(self, x, y, mass):
         # Case 1: empty leaf -- stores the body directly as self.particle
         if self.particle is None and all(c is None for c in self.children):
@@ -124,15 +138,71 @@ class QuadNode:
         self.weighted_position_sum[0] += (mass * x)
         self.weighted_position_sum[1] += (mass * y)
 
+    # TODO: once self.particle can hold multiple bodies (see the max-depth
+    # guardrail TODO above), this needs to loop over all of them as a leaf
+    # instead of assuming exactly one
+    def force_traversal(self, x, y, mass, G, eps, theta) -> tuple:
+        if self.mass == 0:
+            return (0, 0)
+
+        if self.particle is not None:
+            px = self.particle[0]
+            py = self.particle[1]
+            pmass = self.particle[2]
+
+            if (px, py) == (x, y):
+                return (0, 0)
+            dx, dy = px - x, py - y
+
+            displacement_vector = (dx**2, dy**2)
+            denominator = (
+                displacement_vector[0] + displacement_vector[1] + eps)**1.5
+
+            ax = (dx / denominator) * (G * pmass)
+            ay = (dy / denominator) * (G * pmass)
+
+            return (ax, ay)
+        # com_x & y is the center of mass x, y coordinates
+        com_x = self.weighted_position_sum[0] / self.mass
+        com_y = self.weighted_position_sum[1] / self.mass
+
+        # distance formula using **0.5 rather than the square root function
+        distance_from_com = ((x - com_x)**2 + (y - com_y)**2)**0.5
+        full_width = 2 * self.half_width
+        size_distance_ratio = full_width / distance_from_com
+
+        if size_distance_ratio < theta:
+            dx, dy = com_x - x, com_y - y
+            displacement_vector = (dx**2, dy**2)
+            denominator = (
+                displacement_vector[0] + displacement_vector[1] + eps)**1.5
+
+            ax = (dx/denominator) * (G * self.mass)
+            ay = (dy/denominator) * (G * self.mass)
+
+            return (ax, ay)
+
+        ax, ay = 0, 0
+        for child in self.children:
+            if child is not None:
+                compute_acc = child.force_traversal(
+                    x, y, mass, G, eps, theta)
+                ax += compute_acc[0]
+                ay += compute_acc[1]
+        return (ax, ay)
+
     def __str__(self):
         return f"""Center_x: {self.center_x}
-Center_y: {self.center_y}
-Half_width: {self.half_width}
-Mass: {self.mass}
-Weighted Position Sum: {self.weighted_position_sum}
-Particle: {self.particle}
-Children: {self.children}"""
+        Center_y: {self.center_y}
+        Half_width: {self.half_width}
+        Mass: {self.mass}
+        Weighted Position Sum: {self.weighted_position_sum}
+        Particle: {self.particle}
+        Children: {self.children}"""
 
+    # TODO: update the Particle formatting above (and below, in print_tree)
+    # once self.particle can hold a list of multiple bodies instead of a
+    # single tuple, so the output stays readable
     def print_tree(self, depth=0):
         prefix = "--" * depth
         if self.particle is not None:
@@ -143,3 +213,36 @@ Children: {self.children}"""
         for child in self.children:
             if child is not None:
                 child.print_tree(depth + 1)
+
+
+# Barnes-Hut counterpart to forces.compute_accelerations -- same (N, 3)
+# signature/return shape so it can be swapped in as a drop-in replacement.
+# Standalone (not a QuadNode method) since it doesn't act on any one node --
+# it builds its own fresh tree every call, since positions change every step.
+def compute_accelerations_barnes_hut(system, G, eps, theta):
+    root = QuadNode.from_system(system)
+
+    N = len(system.positions)
+    arr = np.zeros((N, 3))
+
+    # Phase 1: fully build the tree before querying it -- force_traversal's
+    # mass/center-of-mass approximations for any body depend on every other
+    # body already being inserted, so this loop has to finish first.
+    for i in range(len(system.positions)):
+        x = system.positions[i, 0]
+        y = system.positions[i, 1]
+        mass = system.masses[i]
+        root.insert(x, y, mass)
+
+    # Phase 2: query the completed tree once per body, writing results into
+    # the pre-allocated array. z-column stays 0 -- the tree is 2D only.
+    for i in range(len(system.positions)):
+        x = system.positions[i, 0]
+        y = system.positions[i, 1]
+        mass = system.masses[i]
+        accel_tuple = root.force_traversal(x, y, mass, G, eps, theta)
+
+        arr[i, 0] = accel_tuple[0]
+        arr[i, 1] = accel_tuple[1]
+
+    return arr
