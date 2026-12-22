@@ -43,4 +43,19 @@ Newtonian gravity only, no moons or asteroids.
 
 ## Results
 
-Not run yet.
+Jan 1, 2025 to Jan 1, 2026 only. Error is the distance between the simulated and the Horizons Earth-Moon barycenter, measured relative to the Sun, after 17,520 steps. The July window and the all-planets run have not been done yet.
+
+| Bodies                       | Error (km) | Error removed vs. Sun + Earth |
+|------------------------------|-----------:|------------------------------:|
+| Sun + Earth                  |     30,990 |                             - |
+| Sun + Earth + Jupiter        |     24,335 |                           21% |
+| Sun + Earth + Venus          |      7,284 |                           76% |
+| Sun + Earth + Venus + Jupiter|        523 |                           98% |
+
+Both of my predictions were wrong. Jupiter removed about 21% of the error, not at least 75%, and Venus left the simulated Earth closer than Jupiter did, not the other way around. The Sun + Earth error of about 31,000 km is inside my predicted range.
+
+Possible reasons, not tested yet:
+- Jupiter pulls the Sun as well as Earth, so much of its effect cancels when Earth is measured relative to the Sun.
+- Venus had a close pass in March 2025, inside this window. The July window has no close pass, so Venus should remove much less of the error there if this is the reason.
+
+Prediction for the July window: TODO: my prediction, written before fetching that data.
