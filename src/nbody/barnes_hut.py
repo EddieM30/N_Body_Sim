@@ -3,6 +3,8 @@ from nbody.system import System
 
 
 class QuadNode:
+    MAX_DEPTH = 20
+
     def __init__(self, center_x, center_y, half_width) -> None:
         # Spatial boundaries of this specific quadrant
         self.center_x = center_x
@@ -19,7 +21,7 @@ class QuadNode:
         # subdivision -- this should become a list of (x, y, mass) tuples
         # (always a list, even for one body, so nothing downstream has to
         # handle two different shapes) rather than a single tuple or None
-        self.particle = None
+        self.particle = []
 
         # Holds references to subdivided regions of the current region
         # (self.children layout: [NW, NE, SW, SE])
@@ -104,32 +106,35 @@ class QuadNode:
     # parameter threaded through the recursive calls, and a fourth case:
     # leaf already occupied AND at max depth -> append to self.particle
     # instead of subdividing further
-    def insert(self, x, y, mass):
+    def insert(self, x, y, mass, depth=0):
         # Case 1: empty leaf -- stores the body directly as self.particle
-        if self.particle is None and all(c is None for c in self.children):
-            self.particle = (x, y, mass)
+        if not self.particle and all(c is None for c in self.children):
+            self.particle = [(x, y, mass)]
 
         # Case 2: leaf already holds one body -- subdivide, then re-insert both
         # existing body and new body into whichever of the four subregions
         # they belong to (recursive -- can cascade if bodies land in the same
         # subregion as another body)
-        elif self.particle is not None:
-            old_x, old_y, old_mass = self.particle[0], self.particle[1], self.particle[2]
-            self._subdivide()
-            self.particle = None
+        elif self.particle:
+            if depth >= self.MAX_DEPTH:
+                self.particle.append((x, y, mass))
+            else:
+                old_x, old_y, old_mass = self.particle[0][0], self.particle[0][1], self.particle[0][2]
+                self._subdivide()
+                self.particle = []
 
-            child = self.children[self._quadrant_index(old_x, old_y)]
-            child.insert(old_x, old_y, old_mass)
+                child = self.children[self._quadrant_index(old_x, old_y)]
+                child.insert(old_x, old_y, old_mass, depth + 1)
 
-            child = self.children[self._quadrant_index(x, y)]
-            child.insert(x, y, mass)
+                child = self.children[self._quadrant_index(x, y)]
+                child.insert(x, y, mass, depth + 1)
 
         # Case 3: Already subdivided -- route the new body into the correct
         # existing child via _quadrant_index (recursive -- can cascade if bodies
         # land in the same subregion as another body)
         else:
             child = self.children[self._quadrant_index(x, y)]
-            child.insert(x, y, mass)
+            child.insert(x, y, mass, depth + 1)
 
         # mass/weighted_position_sum update unconditionally, outside
         # the if/elif/else -- every node an insertion passes through needs its
@@ -145,21 +150,24 @@ class QuadNode:
         if self.mass == 0:
             return (0, 0)
 
-        if self.particle is not None:
-            px = self.particle[0]
-            py = self.particle[1]
-            pmass = self.particle[2]
+        if self.particle:
+            ax, ay = 0, 0
+            for particle in self.particle:
 
-            if (px, py) == (x, y):
-                return (0, 0)
-            dx, dy = px - x, py - y
+                px = particle[0]
+                py = particle[1]
+                pmass = particle[2]
 
-            displacement_vector = (dx**2, dy**2)
-            denominator = (
-                displacement_vector[0] + displacement_vector[1] + eps)**1.5
+                if (px, py) == (x, y):
+                    continue
+                dx, dy = px - x, py - y
 
-            ax = (dx / denominator) * (G * pmass)
-            ay = (dy / denominator) * (G * pmass)
+                displacement_vector = (dx**2, dy**2)
+                denominator = (
+                    displacement_vector[0] + displacement_vector[1] + eps)**1.5
+
+                ax += (dx / denominator) * (G * pmass)
+                ay += (dy / denominator) * (G * pmass)
 
             return (ax, ay)
         # com_x & y is the center of mass x, y coordinates
@@ -205,7 +213,7 @@ class QuadNode:
     # single tuple, so the output stays readable
     def print_tree(self, depth=0):
         prefix = "--" * depth
-        if self.particle is not None:
+        if self.particle:
             print(f"{prefix}Center_x: {self.center_x}, Center_y: {self.center_y}, Half_width: {self.half_width}, Mass: {self.mass}, Particle: {self.particle}")
         else:
             print(prefix, "(empty)")
