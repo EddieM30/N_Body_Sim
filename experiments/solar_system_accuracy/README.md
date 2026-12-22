@@ -58,4 +58,10 @@ Possible reasons, not tested yet:
 - Jupiter pulls the Sun as well as Earth, so much of its effect cancels when Earth is measured relative to the Sun.
 - Venus had a close pass in March 2025, inside this window. The July window has no close pass, so Venus should remove much less of the error there if this is the reason.
 
-Prediction for the July window: TODO: my prediction, written before fetching that data.
+Prediction for the July window (July 1, 2025 to July 1, 2026), written before fetching that data:
+
+- Sun + Earth: within 10% of the Jan error (30,990 km), since I trust the integrator.
+- + Jupiter: about a 32% cut. Its pull stays the same, but it looks about 50% stronger because Venus matters less.
+- + Venus: about a 65% cut. There is no close flyby of Earth, so its effect drops by as much as Jupiter's rises.
+- + both: a 98% cut, within 5 points. The two changes balance out.
+- Venus will still have a bigger effect than Jupiter overall, because it is so much closer to Earth.
