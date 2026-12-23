@@ -5,11 +5,18 @@ from astroquery.jplhorizons import Horizons
 GM_SUN = 132712440041.279
 
 
+# Order matters: run_experiment.py picks bodies by position. Keep the first
+# four as Sun, Venus, Earth_Moon, Jupiter and append anything new after them.
 BODIES = {
     "Sun": {"id": "10", "mass": 1.0},
     "Venus": {"id": "2", "mass": 324858.592 / GM_SUN},
     "Earth_Moon": {"id": "3", "mass": (398600.435507 + 4902.800118) / GM_SUN},
-    "Jupiter": {"id": "5", "mass": 126712764.1 / GM_SUN}
+    "Jupiter": {"id": "5", "mass": 126712764.1 / GM_SUN},
+    "Mercury": {"id": "1", "mass": 22031.868551 / GM_SUN},
+    "Mars": {"id": "4", "mass": 42828.375816 / GM_SUN},
+    "Saturn": {"id": "6", "mass": 37940584.841800 / GM_SUN},
+    "Uranus": {"id": "7", "mass": 5794556.400000 / GM_SUN},
+    "Neptune": {"id": "8", "mass": 6836527.100580 / GM_SUN}
 }
 
 
