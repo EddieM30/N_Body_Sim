@@ -4,7 +4,6 @@ from astroquery.jplhorizons import Horizons
 
 GM_SUN = 132712440041.279
 
-START, END = 2460676.5, 2461041.5
 
 BODIES = {
     "Sun": {"id": "10", "mass": 1.0},
@@ -13,38 +12,45 @@ BODIES = {
     "Jupiter": {"id": "5", "mass": 126712764.1 / GM_SUN}
 }
 
-start_bodies = []
-end_bodies = []
 
-for name, info in BODIES.items():
-    table = Horizons(id=info['id'], location="@0",
-                     epochs=[START, END]).vectors()
-    start_pos = {
-        "name": name,
-        "position": [float(table["x"][0]), float(table["y"][0]), float(table["z"][0])],
-        # same idea with vx, vy, vz
-        "velocity": [float(table["vx"][0]), float(table["vy"][0]), float(table["vz"][0])],
-        "mass": info["mass"],
-    }
+def fetch_and_save_Horizons(start_date, label):
 
-    end_pos = {
-        "name": name,
-        "position": [float(table["x"][1]), float(table["y"][1]), float(table["z"][1])],
-        # same idea with vx, vy, vz
-        "velocity": [float(table["vx"][1]), float(table["vy"][1]), float(table["vz"][1])],
-        "mass": info["mass"],
-    }
+    start_bodies = []
+    end_bodies = []
 
-    start_bodies.append(start_pos)
-    end_bodies.append(end_pos)
+    for name, info in BODIES.items():
+        table = Horizons(id=info['id'], location="@0",
+                         epochs=[start_date, start_date + 365]).vectors()
+        start_pos = {
+            "name": name,
+            "position": [float(table["x"][0]), float(table["y"][0]), float(table["z"][0])],
+            # same idea with vx, vy, vz
+            "velocity": [float(table["vx"][0]), float(table["vy"][0]), float(table["vz"][0])],
+            "mass": info["mass"],
+        }
 
-DATA_DIR = Path(__file__).parent / "data"
-DATA_DIR.mkdir(exist_ok=True)
+        end_pos = {
+            "name": name,
+            "position": [float(table["x"][1]), float(table["y"][1]), float(table["z"][1])],
+            # same idea with vx, vy, vz
+            "velocity": [float(table["vx"][1]), float(table["vy"][1]), float(table["vz"][1])],
+            "mass": info["mass"],
+        }
 
-with open(DATA_DIR / "2025-01-01_start.json", "w") as f:
-    json.dump({"name": "Start, 2025-01-01",
-              "bodies": start_bodies}, f, indent=4)
+        start_bodies.append(start_pos)
+        end_bodies.append(end_pos)
 
-with open(DATA_DIR / "2025-01-01_end.json", "w") as f:
-    json.dump({"name": "End, 2025-01-01",
-              "bodies": end_bodies}, f, indent=4)
+    DATA_DIR = Path(__file__).parent / "data"
+    DATA_DIR.mkdir(exist_ok=True)
+
+    with open(DATA_DIR / f"{label}_start.json", "w") as f:
+        json.dump({"name": f"Start, {label}",
+                   "bodies": start_bodies}, f, indent=4)
+
+    with open(DATA_DIR / f"{label}_end.json", "w") as f:
+        json.dump({"name": f"End, {label}",
+                   "bodies": end_bodies}, f, indent=4)
+
+
+fetch_and_save_Horizons(2460676.5, "2025-01-01")
+fetch_and_save_Horizons(2460857.5, "2025-07-01")

@@ -13,11 +13,19 @@ DT = 1 / 48           # half an hour, in days
 STEPS = 365 * 48      # 17,520
 AU_KM = 149597870.7
 
-start = load_system(DATA_DIR / "2025-01-01_start.json")
-end = load_system(DATA_DIR / "2025-01-01_end.json")
+
+def load_window(label):
+    start = load_system(DATA_DIR / f"{label}_start.json")
+    end = load_system(DATA_DIR / f"{label}_end.json")
+    print(label)
+    print("Sun + Earth:", earth_error_km([0, 2], start, end))
+    print("Sun + Earth + Jupiter:", earth_error_km([0, 2, 3], start, end))
+    print("Sun + Earth + Venus:", earth_error_km([0, 2, 1], start, end))
+    print("Sun + Earth + Venus + Jupiter:",
+          earth_error_km([0, 2, 3, 1], start, end))
 
 
-def earth_error_km(idx):
+def earth_error_km(idx, start, end):
     system = System(start.positions[idx],
                     start.velocities[idx], start.masses[idx])
 
@@ -35,7 +43,5 @@ def earth_error_km(idx):
 
 
 if __name__ == "__main__":
-    print("Sun + Earth:", earth_error_km([0, 2]))
-    print("Sun + Earth + Jupiter:", earth_error_km([0, 2, 3]))
-    print("Sun + Earth + Venus:", earth_error_km([0, 2, 1]))
-    print("Sun + Earth + Venus + Jupiter:", earth_error_km([0, 2, 3, 1]))
+    load_window("2025-01-01")
+    load_window("2025-07-01")
