@@ -9,28 +9,33 @@ DATA_DIR = Path(__file__).parent / "data"
 
 G = 2.9591220828e-4   # precise value, not the rounded one in constants.py
 EPS = 1e-20           # softening effectively off
-DT = 1 / 48           # half an hour, in days
-STEPS = 365 * 48      # 17,520
+DAYS = 365            # length of every window
 AU_KM = 149597870.7
 
 
-def load_window(label):
+def load_window(label, steps_per_day=48):
     start = load_system(DATA_DIR / f"{label}_start.json")
     end = load_system(DATA_DIR / f"{label}_end.json")
-    print(label)
-    print("Sun + Earth:", earth_error_km([0, 2], start, end))
-    print("Sun + Earth + Jupiter:", earth_error_km([0, 2, 3], start, end))
-    print("Sun + Earth + Venus:", earth_error_km([0, 2, 1], start, end))
+    print(label, f"({steps_per_day} steps per day)")
+    print("Sun + Earth:", earth_error_km([0, 2], start, end, steps_per_day))
+    print("Sun + Earth + Jupiter:",
+          earth_error_km([0, 2, 3], start, end, steps_per_day))
+    print("Sun + Earth + Venus:",
+          earth_error_km([0, 2, 1], start, end, steps_per_day))
     print("Sun + Earth + Venus + Jupiter:",
-          earth_error_km([0, 2, 3, 1], start, end))
+          earth_error_km([0, 2, 3, 1], start, end, steps_per_day))
 
 
-def earth_error_km(idx, start, end):
+def earth_error_km(idx, start, end, steps_per_day=48):
+    # dt is in days: 48 steps per day is dt = 0.5 hours, 17,520 steps
+    dt = 1 / steps_per_day
+    steps = DAYS * steps_per_day
+
     system = System(start.positions[idx],
                     start.velocities[idx], start.masses[idx])
 
-    sim = Simulation(system, G, EPS, DT)
-    trace_array = sim.run(STEPS)
+    sim = Simulation(system, G, EPS, dt)
+    trace_array = sim.run(steps)
     sim_earth_final_pos = trace_array[-1, 1]
     sim_sun_final_pos = trace_array[-1, 0]
 
@@ -43,5 +48,6 @@ def earth_error_km(idx, start, end):
 
 
 if __name__ == "__main__":
-    load_window("2025-01-01")
-    load_window("2025-07-01")
+    for steps_per_day in (24, 48, 96):
+        load_window("2025-01-01", steps_per_day)
+        load_window("2025-07-01", steps_per_day)
