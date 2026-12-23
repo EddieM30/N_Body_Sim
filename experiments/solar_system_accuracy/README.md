@@ -86,3 +86,22 @@ Prediction for the July window (July 1, 2025 to July 1, 2026), written before fe
 | + Venus: about a 65% cut            | 86% cut                                | No    |
 | + both: 98% cut, within 5 points    | 96% cut                                | Yes   |
 | Venus beats Jupiter                 | Yes, by a lot (86% vs 17%)             | Yes   |
+
+### Timestep check: prediction
+
+Written before running it. I will rerun the July window at 24, 48 and 96 steps per day (dt = 1 hour, 0.5 hours and 0.25 hours), for Sun + Earth and for Sun + Earth + Venus + Jupiter, to see how much of the error is the integrator and how much is missing planets.
+
+My estimate of the integrator error in the current runs is about 40 km. I got it from the circular orbit test, which has no missing planets, so its error is all timestep:
+
+1. The error at 4,000 steps is 5.168e-06 AU, which is about 773 km (times 149,597,870.7 km per AU).
+2. My runs use 17,520 steps, which is 4.38 times as many. The error falls with the square of the steps, so I divide by about 19.2.
+3. 773 / 19.2 is about 40 km.
+
+This is rough, since Earth's real orbit is not a perfect circle. Halving the timestep cuts the 40 km by 4, to about 10 km, so the result should move by about 30 km at most, up or down. The timestep error and the missing-planet error can point in different directions, so I give a range on both sides of the current number:
+
+- Sun + Earth at 96 steps per day: 19,741 to 19,801 km (now 19,771 km).
+- Sun + Earth + Venus + Jupiter at 96 steps per day: 721 to 781 km (now 751 km).
+
+Reason: I think the missing planets matter much more than the timestep error, so adding planets should shrink the error far more than changing the timestep does.
+
+Results: not run yet.
