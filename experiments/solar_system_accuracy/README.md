@@ -43,7 +43,9 @@ Newtonian gravity only, no moons or asteroids.
 
 ## Results
 
-Jan 1, 2025 to Jan 1, 2026 only. Error is the distance between the simulated and the Horizons Earth-Moon barycenter, measured relative to the Sun, after 17,520 steps. The July window and the all-planets run have not been done yet.
+Two windows: Jan 1, 2025 to Jan 1, 2026, and July 1, 2025 to July 1, 2026. Error is the distance between the simulated and the Horizons Earth-Moon barycenter, measured relative to the Sun, after 17,520 steps. The all-planets run has not been done yet.
+
+### Jan 1, 2025 to Jan 1, 2026
 
 | Bodies                       | Error (km) | Error removed vs. Sun + Earth |
 |------------------------------|-----------:|------------------------------:|
@@ -56,7 +58,7 @@ Both of my predictions were wrong. Jupiter removed about 21% of the error, not a
 
 Possible reasons, not tested yet:
 - Jupiter pulls the Sun as well as Earth, so much of its effect cancels when Earth is measured relative to the Sun.
-- Venus had a close pass in March 2025, inside this window. The July window has no close pass, so Venus should remove much less of the error there if this is the reason.
+- Venus had a close pass in March 2025, inside this window. The July window has no close pass, so Venus should remove much less of the error there if this is the reason. July does not support this in percentages: Venus removed more there (86% vs 76%), not less. In km it removed less (about 17,100 km in July vs 23,700 km in January), which fits the idea. But the Sun + Earth error also shrank by about 11,200 km, so the km drop could be a smaller error to remove and not a weaker Venus. The two windows start from different errors, so I can't tell these apart yet. Not proven either way.
 
 Prediction for the July window (July 1, 2025 to July 1, 2026), written before fetching that data:
 
@@ -65,3 +67,22 @@ Prediction for the July window (July 1, 2025 to July 1, 2026), written before fe
 - + Venus: about a 65% cut. There is no close flyby of Earth, so its effect drops by as much as Jupiter's rises.
 - + both: a 98% cut, within 5 points. The two changes balance out.
 - Venus will still have a bigger effect than Jupiter overall, because it is so much closer to Earth.
+
+### July 1, 2025 to July 1, 2026
+
+| Bodies                       | Error (km) | Error removed vs. Sun + Earth |
+|------------------------------|-----------:|------------------------------:|
+| Sun + Earth                  |     19,771 |                             - |
+| Sun + Earth + Jupiter        |     16,371 |                           17% |
+| Sun + Earth + Venus          |      2,713 |                           86% |
+| Sun + Earth + Venus + Jupiter|        751 |                           96% |
+
+### July predictions vs. results
+
+| Prediction                          | Result                                 | Held? |
+|-------------------------------------|----------------------------------------|-------|
+| Sun + Earth within 10% of 30,990 km | 19,771 km, 36% lower                   | No    |
+| + Jupiter: about a 32% cut          | 17% cut                                | No    |
+| + Venus: about a 65% cut            | 86% cut                                | No    |
+| + both: 98% cut, within 5 points    | 96% cut                                | Yes   |
+| Venus beats Jupiter                 | Yes, by a lot (86% vs 17%)             | Yes   |
