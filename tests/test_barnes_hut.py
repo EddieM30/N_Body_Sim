@@ -60,21 +60,21 @@ def test_insert():
     root = QuadNode(0, 0, 10)
 
     root.insert(5, 5, 1)
-    assert root.particle is not None
-    assert root.particle == (5, 5, 1)
+    assert len(root.particle) == 1
+    assert root.particle == [(5, 5, 1)]
 
     root.insert(-5, 5, 2)
-    assert root.particle is None
-    assert root.children[1].particle == (5, 5, 1)
-    assert root.children[0].particle == (-5, 5, 2)
+    assert root.particle == []
+    assert root.children[1].particle == [(5, 5, 1)]
+    assert root.children[0].particle == [(-5, 5, 2)]
 
     root.insert(5, -5, 3)
-    assert root.particle is None
-    assert root.children[1].particle == (5, 5, 1)
-    assert root.children[0].particle == (-5, 5, 2)
-    assert root.children[3].particle == (5, -5, 3)
+    assert root.particle == []
+    assert root.children[1].particle == [(5, 5, 1)]
+    assert root.children[0].particle == [(-5, 5, 2)]
+    assert root.children[3].particle == [(5, -5, 3)]
 
-    assert root.children[2].particle is None
+    assert root.children[2].particle == []
     assert root.mass == 6
     assert root.weighted_position_sum == [10.0, 0.0]
 
