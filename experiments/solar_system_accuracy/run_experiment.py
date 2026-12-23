@@ -24,6 +24,18 @@ def load_window(label, steps_per_day=48):
           earth_error_km([0, 2, 1], start, end, steps_per_day))
     print("Sun + Earth + Venus + Jupiter:",
           earth_error_km([0, 2, 3, 1], start, end, steps_per_day))
+    print("Sun + Earth + Venus + Jupiter + Mercury:",
+          earth_error_km([0, 2, 3, 1, 4], start, end, steps_per_day))
+    print("Sun + Earth + Venus + Jupiter + Mars:",
+          earth_error_km([0, 2, 3, 1, 5], start, end, steps_per_day))
+    print("Sun + Earth + Venus + Jupiter + Saturn:",
+          earth_error_km([0, 2, 3, 1, 6], start, end, steps_per_day))
+    print("Sun + Earth + Venus + Jupiter + Uranus:",
+          earth_error_km([0, 2, 3, 1, 7], start, end, steps_per_day))
+    print("Sun + Earth + Venus + Jupiter + Neptune:",
+          earth_error_km([0, 2, 3, 1, 8], start, end, steps_per_day))
+    print("All Planets:",
+          earth_error_km([0, 2, 3, 1, 4, 5, 6, 7, 8], start, end, steps_per_day))
 
 
 def earth_error_km(idx, start, end, steps_per_day=48):
@@ -48,6 +60,6 @@ def earth_error_km(idx, start, end, steps_per_day=48):
 
 
 if __name__ == "__main__":
-    for steps_per_day in (24, 48, 96):
-        load_window("2025-01-01", steps_per_day)
-        load_window("2025-07-01", steps_per_day)
+    steps_per_day = 96
+    load_window("2025-01-01", steps_per_day)
+    load_window("2025-07-01", steps_per_day)
