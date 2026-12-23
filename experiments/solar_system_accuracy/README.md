@@ -140,3 +140,14 @@ What the runs show:
 - The change is almost the same size in every run in a window, whatever planets are in it. So it is mostly one timestep error in Earth's orbit. Whether it adds to or subtracts from the total depends on which way the missing-planet error points. That is why the July four-body error went up as the timestep got smaller.
 - At 96 steps per day the timestep error should be about 10 km, so these numbers are close to converged.
 - The four-body error depends on dt by about 30 km, so any single number I quote should say which dt it used. At 96 steps per day it is about 490 km in January and 780 km in July, with the Venus and Jupiter percentages barely changed.
+
+### All-planets run: prediction
+
+Written before fetching the extra planets. "All planets" means the Sun plus Mercury through Neptune; I left Pluto out. All numbers are at 48 steps per day, so they compare with the 523 km (January) and 751 km (July) four-body errors. The lower end of each range is my 40 km integrator error estimate.
+
+- January, all planets: between 40 and 75 km (now 523 km). I'm that confident the missing planets explain what is left over.
+- July, all planets: between 40 and 100 km (now 751 km).
+- Of the new planets, Mars will matter more than Saturn, because of distance. Just like Venus mattered more than Jupiter, Mars will matter more than Saturn, since Saturn is even farther away and the 1/r^2 falloff is important.
+- Mercury: adding it alone to the four-body run will change the error by less than 30 km.
+
+Results: not run yet.
