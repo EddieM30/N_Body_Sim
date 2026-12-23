@@ -52,5 +52,6 @@ def fetch_and_save_Horizons(start_date, label):
                    "bodies": end_bodies}, f, indent=4)
 
 
-fetch_and_save_Horizons(2460676.5, "2025-01-01")
-fetch_and_save_Horizons(2460857.5, "2025-07-01")
+if __name__ == "__main__":
+    fetch_and_save_Horizons(2460676.5, "2025-01-01")
+    fetch_and_save_Horizons(2460857.5, "2025-07-01")
