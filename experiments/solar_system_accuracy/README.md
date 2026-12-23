@@ -43,7 +43,7 @@ Newtonian gravity only, no moons or asteroids.
 
 ## Results
 
-Two windows: Jan 1, 2025 to Jan 1, 2026, and July 1, 2025 to July 1, 2026. Error is the distance between the simulated and the Horizons Earth-Moon barycenter, measured relative to the Sun, after 17,520 steps. The all-planets run has not been done yet.
+Two windows: Jan 1, 2025 to Jan 1, 2026, and July 1, 2025 to July 1, 2026. Error is the distance between the simulated and the Horizons Earth-Moon barycenter, measured relative to the Sun, after 17,520 steps. The all-planets run is at the end of this section.
 
 ### Jan 1, 2025 to Jan 1, 2026
 
@@ -150,4 +150,49 @@ Written before fetching the extra planets. "All planets" means the Sun plus Merc
 - Of the new planets, Mars will matter more than Saturn, because of distance. Just like Venus mattered more than Jupiter, Mars will matter more than Saturn, since Saturn is even farther away and the 1/r^2 falloff is important.
 - Mercury: adding it alone to the four-body run will change the error by less than 30 km.
 
-Results: not run yet.
+### All-planets run: results
+
+All at 48 steps per day. "Change" is the change from the four-body error (Sun + Earth + Venus + Jupiter) when that planet is added alone.
+
+Jan 1, 2025 to Jan 1, 2026:
+
+| Bodies                              | Error (km) | Change (km) |
+|-------------------------------------|-----------:|------------:|
+| Sun + Earth + Venus + Jupiter       |        523 |           - |
+| + Mercury                           |        206 |        -317 |
+| + Mars                              |        375 |        -148 |
+| + Saturn                            |      1,277 |        +754 |
+| + Uranus                            |        529 |          +6 |
+| + Neptune                           |        528 |          +5 |
+| All planets (Mercury to Neptune)    |         73 |        -450 |
+
+July 1, 2025 to July 1, 2026:
+
+| Bodies                              | Error (km) | Change (km) |
+|-------------------------------------|-----------:|------------:|
+| Sun + Earth + Venus + Jupiter       |        751 |           - |
+| + Mercury                           |      1,464 |        +713 |
+| + Mars                              |        166 |        -585 |
+| + Saturn                            |        222 |        -529 |
+| + Uranus                            |        747 |          -4 |
+| + Neptune                           |        745 |          -6 |
+| All planets (Mercury to Neptune)    |        102 |        -649 |
+
+My prediction vs. what happened:
+
+| Prediction                              | Result                              | Held?                 |
+|-----------------------------------------|-------------------------------------|-----------------------|
+| January all planets, 40 to 75 km        | 73 km                               | Yes                   |
+| July all planets, 40 to 100 km          | 102 km                              | No, missed by about 2 km |
+| Mercury alone changes it by under 30 km | 317 km (Jan) and 713 km (July)      | No                    |
+| Mars matters more than Saturn           | Mars -148 and Saturn +754 (Jan); Mars -585 and Saturn -529 (July) | Still open |
+
+Why Mars against Saturn is still open: the change in error doesn't show how much a planet matters, because the effects of the missing planets partly cancel. Adding one planet alone can push the error up or down depending on which way the others were pulling. That is how adding Mercury could help in January and hurt in July, and how Saturn alone could make January worse. So I can't settle Mars against Saturn from these numbers.
+
+### Still open
+
+- Measure how far each planet moves Earth, with and without it, to settle Mars against Saturn.
+- Find out what is left in the 73 and 102 km beyond the roughly 40 km of timestep error.
+- Test the close-pass explanation for Venus by comparing Earth with and without it, day by day.
+- Test the explanation that Jupiter pulls the Sun as well as Earth.
+- Try an 8-year window, so it covers the full Venus pattern.
