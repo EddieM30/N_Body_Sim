@@ -104,4 +104,39 @@ This is rough, since Earth's real orbit is not a perfect circle. Halving the tim
 
 Reason: I think the missing planets matter much more than the timestep error, so adding planets should shrink the error far more than changing the timestep does.
 
-Results: not run yet.
+### Timestep check: results
+
+Error in km after one year, at 24, 48 and 96 steps per day (dt = 1 hour, 0.5 hours, 0.25 hours). The last column is the change from 48 to 96 steps per day.
+
+Jan 1, 2025 to Jan 1, 2026:
+
+| Bodies                        |     24 |     48 |     96 | 48 to 96 |
+|-------------------------------|-------:|-------:|-------:|---------:|
+| Sun + Earth                   | 31,114 | 30,990 | 30,959 |      -31 |
+| Sun + Earth + Jupiter         | 24,458 | 24,335 | 24,305 |      -31 |
+| Sun + Earth + Venus           |  7,408 |  7,284 |  7,253 |      -31 |
+| Sun + Earth + Venus + Jupiter |    647 |    523 |    492 |      -31 |
+
+July 1, 2025 to July 1, 2026:
+
+| Bodies                        |     24 |     48 |     96 | 48 to 96 |
+|-------------------------------|-------:|-------:|-------:|---------:|
+| Sun + Earth                   | 19,888 | 19,771 | 19,741 |      -29 |
+| Sun + Earth + Jupiter         | 16,489 | 16,371 | 16,342 |      -29 |
+| Sun + Earth + Venus           |  2,828 |  2,713 |  2,684 |      -29 |
+| Sun + Earth + Venus + Jupiter |    633 |    751 |    780 |      +29 |
+
+My prediction vs. what happened, for July at 96 steps per day:
+
+| Setup                         | My range (km)    | Result (km) | Held? |
+|-------------------------------|------------------|------------:|-------|
+| Sun + Earth                   | 19,741 to 19,801 |    19,741.2 | Yes, at the bottom edge |
+| Sun + Earth + Venus + Jupiter | 721 to 781       |       780.3 | Yes, at the top edge    |
+
+Both held, but only just, because the shift was about 29 km, almost exactly the 30 km maximum I predicted.
+
+What the runs show:
+- If the integrator error scales with dt squared, the 24 to 48 change should be 3 times the error at 48 steps per day, and the 48 to 96 change should be 3/4 of it. The 24 to 48 changes (about 118 to 125 km) give 39 to 41 km, and the 48 to 96 changes (about 29 to 31 km) give 39 to 41 km. Both match my 40 km estimate.
+- The change is almost the same size in every run in a window, whatever planets are in it. So it is mostly one timestep error in Earth's orbit. Whether it adds to or subtracts from the total depends on which way the missing-planet error points. That is why the July four-body error went up as the timestep got smaller.
+- At 96 steps per day the timestep error should be about 10 km, so these numbers are close to converged.
+- The four-body error depends on dt by about 30 km, so any single number I quote should say which dt it used. At 96 steps per day it is about 490 km in January and 780 km in July, with the Venus and Jupiter percentages barely changed.
