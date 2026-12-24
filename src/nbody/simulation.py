@@ -1,16 +1,19 @@
 import numpy as np
 from nbody.integrators import leap_frog_step
+from nbody.forces import compute_accelerations
 
 
 class Simulation:
-    def __init__(self, system, G, eps, dt) -> None:
+    def __init__(self, system, G, eps, dt, force_function=compute_accelerations) -> None:
         self.system = system
         self.G = G
         self.eps = eps
         self.dt = dt
+        self.force_function = force_function
 
     def step(self):
-        leap_frog_step(self.system, self.G, self.eps, self.dt)
+        leap_frog_step(self.system, self.G, self.eps,
+                       self.dt, self.force_function)
 
     def run(self, steps):
         N = self.system.positions.shape[0]

@@ -55,3 +55,27 @@ def test_run_records_initial_position_at_index_zero():
     record = sim.run(100)
 
     np.testing.assert_equal(initial_pos, record[0, 0])
+
+
+def test_zero_force_function():
+    system = System(
+        [[2, 2, 0], [5, 1, 0], [0, 0, 0]],
+        [[1, 0, 0], [0, 0, 0], [0, 1, 0]],
+        [1, 2, 3]
+    )
+
+    def force_func(system, G, eps):
+        return np.zeros_like(system.positions)
+
+    sim = Simulation(system=system, G=1, eps=1e-20, dt=0.5,
+                     force_function=force_func)
+    init_pos = system.positions.copy()
+    init_vel = system.velocities.copy()
+    expected = init_pos + (system.velocities * 0.5 * 4)
+
+    record = sim.run(4)
+
+    final_pos = record[-1]
+
+    np.testing.assert_allclose(final_pos, expected)
+    np.testing.assert_allclose(system.velocities, init_vel)
