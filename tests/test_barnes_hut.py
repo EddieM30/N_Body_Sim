@@ -160,3 +160,32 @@ def test_barnes_hut_matches_hand_calculation():
     np.testing.assert_allclose(brute_arr, expected, atol=1e-6)
 
     np.testing.assert_allclose(acc_arr, brute_arr)
+
+
+def test_barnes_hut_error_grows_with_theta():
+    system = System(
+        [[0, 0, 0], [10, 10, 0], [14, 10, 0], [10, 14, 0], [
+            14, 14, 0], [12.5, 12, 0], [11, 13, 0], [13, 11, 0]],
+        [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [
+            0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+        [1, 1, 1, 1, 1, 2, 1, 1]
+    )
+
+    brt_frc = compute_accelerations(system=system, G=1, eps=1e-20)
+
+    thta_0 = compute_accelerations_barnes_hut(
+        system=system, G=1, eps=1e-20, theta=0)
+    thta_01 = compute_accelerations_barnes_hut(
+        system=system, G=1, eps=1e-20, theta=0.1)
+    thta_025 = compute_accelerations_barnes_hut(
+        system=system, G=1, eps=1e-20, theta=0.25)
+    thta_05 = compute_accelerations_barnes_hut(
+        system=system, G=1, eps=1e-20, theta=0.5)
+
+    np.testing.assert_allclose(brt_frc, thta_0)
+    np.testing.assert_allclose(brt_frc, thta_01)
+
+    err_025 = abs(brt_frc[0] - thta_025[0]).max()
+    err_05 = abs(brt_frc[0] - thta_05[0]).max()
+
+    assert err_05 > err_025 > 0
