@@ -1,9 +1,10 @@
 import numpy as np
 import pytest
-from nbody.barnes_hut import QuadNode
+from nbody.barnes_hut import QuadNode, compute_accelerations_barnes_hut
 from nbody.system import System
 from nbody.io import load_system
 from nbody.constants import G, eps
+from nbody.forces import compute_accelerations
 
 
 def test_from_system_computes_correct_bounds():
@@ -140,3 +141,22 @@ def test_max_depth():
     leaf, depth = walk_to_leaf(root, -5, 5)
     assert leaf.particle == [(-5, 5, 10)]
     assert depth == 1
+
+
+def test_barnes_hut_matches_hand_calculation():
+    system = System(
+        [[0, 0, 0], [3, 0, 0], [0, 4, 0]],
+        [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
+        [1, 2, 3]
+    )
+
+    expected = [[2/9, 0.1875, 0],
+                [-0.1831111, 0.096, 0], [0.048, -0.1265, 0]]
+
+    acc_arr = compute_accelerations_barnes_hut(system, G=1, eps=1e-20, theta=0)
+    np.testing.assert_allclose(acc_arr, expected, atol=1e-6)
+
+    brute_arr = compute_accelerations(system=system, G=1, eps=1e-20)
+    np.testing.assert_allclose(brute_arr, expected, atol=1e-6)
+
+    np.testing.assert_allclose(acc_arr, brute_arr)
