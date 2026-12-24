@@ -188,7 +188,11 @@ class QuadNode:
         distance_from_com = ((x - com_x)**2 + (y - com_y)**2)**0.5
         full_width = 2 * self.half_width
 
-        if full_width < theta * distance_from_com:
+        # a truthy value to check if the query body resides inside the node
+        inside_node = (self.center_x + self.half_width) >= x >= (self.center_x - self.half_width) and (
+            self.center_y + self.half_width) >= y >= (self.center_y - self.half_width)
+
+        if not inside_node and full_width < theta * distance_from_com:
             dx, dy = com_x - x, com_y - y
             displacement_vector = (dx**2, dy**2)
             denominator = (
