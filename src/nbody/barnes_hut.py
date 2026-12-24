@@ -187,9 +187,8 @@ class QuadNode:
         # distance formula using **0.5 rather than the square root function
         distance_from_com = ((x - com_x)**2 + (y - com_y)**2)**0.5
         full_width = 2 * self.half_width
-        size_distance_ratio = full_width / distance_from_com
 
-        if size_distance_ratio < theta:
+        if full_width < theta * distance_from_com:
             dx, dy = com_x - x, com_y - y
             displacement_vector = (dx**2, dy**2)
             denominator = (
