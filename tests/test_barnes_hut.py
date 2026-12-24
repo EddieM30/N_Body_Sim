@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 import pytest
 from nbody.barnes_hut import QuadNode, compute_accelerations_barnes_hut
@@ -189,3 +191,37 @@ def test_barnes_hut_error_grows_with_theta():
     err_05 = abs(brt_frc[0] - thta_05[0]).max()
 
     assert err_05 > err_025 > 0
+
+
+def test_body_at_center_of_mass_does_not_divide_by_zero():
+    # The body at (12, 12) sits exactly on the cluster's center of mass, so
+    # when it queries a node that holds the cluster, its distance to that
+    # node's center of mass is 0. That used to divide by zero.
+    positions = [[0, 0, 0], [10, 10, 0], [14, 10, 0], [10, 14, 0],
+                 [14, 14, 0], [12, 12, 0], [11, 13, 0], [13, 11, 0]]
+    velocities = [[0, 0, 0]] * 8
+    masses = [1, 1, 1, 1, 1, 2, 1, 1]
+    system = System(positions, velocities, masses)
+
+    brute = compute_accelerations(system=system, G=1, eps=1e-20)
+
+    # Warnings become errors, since NumPy floats turn the division into inf
+    # with a RuntimeWarning instead of raising
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        tree = compute_accelerations_barnes_hut(
+            system=system, G=1, eps=1e-20, theta=0.1)
+
+    np.testing.assert_allclose(tree, brute)
+
+    # Same situation with plain Python floats, where the old code raised
+    # ZeroDivisionError instead of warning
+    root = QuadNode(0, 0, 20)
+    for x, y, mass in [(10.0, 10.0, 1.0), (14.0, 10.0, 1.0),
+                       (10.0, 14.0, 1.0), (14.0, 14.0, 1.0),
+                       (12.0, 12.0, 2.0), (11.0, 13.0, 1.0),
+                       (13.0, 11.0, 1.0)]:
+        root.insert(x, y, mass)
+
+    # Must not raise; the exact value isn't the point of this check
+    root.force_traversal(12.0, 12.0, 2.0, 1.0, 1e-20, 0.5)
