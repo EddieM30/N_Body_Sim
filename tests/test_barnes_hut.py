@@ -225,3 +225,22 @@ def test_body_at_center_of_mass_does_not_divide_by_zero():
 
     # Must not raise; the exact value isn't the point of this check
     root.force_traversal(12.0, 12.0, 2.0, 1.0, 1e-20, 0.5)
+
+
+def test_barnes_hut_self_approximation():
+    system = System([[0, 0, 0], [10, 10, 0], [11, 10, 0], [10, 11, 0], [11, 11, 0]],
+                    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+                    [1, 1, 1, 1, 1])
+
+    brt_frc = compute_accelerations(system=system, G=1, eps=1e-20)
+    barns_frc = compute_accelerations_barnes_hut(
+        system=system, G=1, eps=1e-20, theta=1.0)
+
+    err1 = abs(barns_frc[0] - brt_frc[0]).max()
+
+    assert err1 < 1e-3
+    assert err1 > 0
+
+    err2 = abs(barns_frc[1:] - brt_frc[1:]).max()
+
+    assert err2 < 1e-12
