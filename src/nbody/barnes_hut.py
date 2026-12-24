@@ -3,6 +3,9 @@ from nbody.system import System
 
 
 class QuadNode:
+    # Deepest a node can sit below the root. A cell at this depth is the
+    # root's width divided by 2**20, so bodies closer together than that end
+    # up in the same leaf instead of subdividing forever (see insert)
     MAX_DEPTH = 20
 
     def __init__(self, center_x, center_y, half_width) -> None:
@@ -15,12 +18,10 @@ class QuadNode:
         self.mass = 0.0
         self.weighted_position_sum = [0.0, 0.0]
 
-        # Holds a reference to a single particle if it's a leaf
-        # TODO: once a max-depth cap exists on insert(), a leaf at that cap
-        # needs to hold multiple bodies instead of forcing infinite
-        # subdivision -- this should become a list of (x, y, mass) tuples
-        # (always a list, even for one body, so nothing downstream has to
-        # handle two different shapes) rather than a single tuple or None
+        # The bodies stored in this node if it's a leaf, as a list of
+        # (x, y, mass) tuples. Always a list: empty for an empty or subdivided
+        # node, one entry for a normal leaf, and more than one only at
+        # MAX_DEPTH, where bodies that can't be separated share a leaf
         self.particle = []
 
         # Holds references to subdivided regions of the current region
@@ -99,25 +100,24 @@ class QuadNode:
 
         self.children = [NW, NE, SW, SE]
 
-    # TODO: add a max-depth guardrail. Without one, two bodies at the exact
-    # same position (or just very tightly clustered, e.g. a dense real star
-    # cluster) can recurse indefinitely, since no amount of subdivision ever
-    # separates identical/near-identical coordinates -- needs a depth
-    # parameter threaded through the recursive calls, and a fourth case:
-    # leaf already occupied AND at max depth -> append to self.particle
-    # instead of subdividing further
     def insert(self, x, y, mass, depth=0):
-        # Case 1: empty leaf -- stores the body directly as self.particle
+        # Case 1: empty leaf -- stores the body as a one-item list
         if not self.particle and all(c is None for c in self.children):
             self.particle = [(x, y, mass)]
 
-        # Case 2: leaf already holds one body -- subdivide, then re-insert both
-        # existing body and new body into whichever of the four subregions
-        # they belong to (recursive -- can cascade if bodies land in the same
-        # subregion as another body)
+        # Case 2: leaf already holds a body
         elif self.particle:
+            # Case 2a: at MAX_DEPTH -- subdividing further would never separate
+            # these bodies (identical or nearly identical positions), so the
+            # new body joins this leaf's list instead
             if depth >= self.MAX_DEPTH:
                 self.particle.append((x, y, mass))
+
+            # Case 2b: below MAX_DEPTH -- subdivide, then re-insert both
+            # existing body and new body into whichever of the four subregions
+            # they belong to (recursive -- can cascade if bodies land in the
+            # same subregion as another body). A leaf above MAX_DEPTH holds
+            # exactly one body, so particle[0] is the existing one
             else:
                 old_x, old_y, old_mass = self.particle[0][0], self.particle[0][1], self.particle[0][2]
                 self._subdivide()
@@ -143,13 +143,16 @@ class QuadNode:
         self.weighted_position_sum[0] += (mass * x)
         self.weighted_position_sum[1] += (mass * y)
 
-    # TODO: once self.particle can hold multiple bodies (see the max-depth
-    # guardrail TODO above), this needs to loop over all of them as a leaf
-    # instead of assuming exactly one
     def force_traversal(self, x, y, mass, G, eps, theta) -> tuple:
+        # Returns the (ax, ay) acceleration on a body at (x, y). mass isn't
+        # used (acceleration doesn't depend on the body's own mass)
+
+        # Empty region: nothing here to pull on the body
         if self.mass == 0:
             return (0, 0)
 
+        # Leaf: exact force from every body stored here (more than one only
+        # at MAX_DEPTH)
         if self.particle:
             ax, ay = 0, 0
             for particle in self.particle:
@@ -158,6 +161,9 @@ class QuadNode:
                 py = particle[1]
                 pmass = particle[2]
 
+                # Skip the query body itself. Any other body at this exact
+                # position is skipped too, which is fine -- its pull would be
+                # zero anyway since dx and dy are both 0
                 if (px, py) == (x, y):
                     continue
                 dx, dy = px - x, py - y
@@ -170,6 +176,10 @@ class QuadNode:
                 ay += (dy / denominator) * (G * pmass)
 
             return (ax, ay)
+
+        # Internal node: either treat the whole region as one body at its
+        # center of mass (far enough away, per theta) or recurse into the
+        # children (too close to approximate)
         # com_x & y is the center of mass x, y coordinates
         com_x = self.weighted_position_sum[0] / self.mass
         com_y = self.weighted_position_sum[1] / self.mass
@@ -208,15 +218,12 @@ class QuadNode:
         Particle: {self.particle}
         Children: {self.children}"""
 
-    # TODO: update the Particle formatting above (and below, in print_tree)
-    # once self.particle can hold a list of multiple bodies instead of a
-    # single tuple, so the output stays readable
     def print_tree(self, depth=0):
         prefix = "--" * depth
-        if self.particle:
-            print(f"{prefix}Center_x: {self.center_x}, Center_y: {self.center_y}, Half_width: {self.half_width}, Mass: {self.mass}, Particle: {self.particle}")
-        else:
-            print(prefix, "(empty)")
+
+        print(f"{prefix}Center_x: {self.center_x}, Center_y: {self.center_y}, Half_width: {self.half_width}, Mass: {self.mass}")
+        for body in self.particle:
+            print(f"{prefix + '-'} {body}")
 
         for child in self.children:
             if child is not None:
