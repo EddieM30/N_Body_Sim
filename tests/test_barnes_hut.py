@@ -3,6 +3,7 @@ import pytest
 from nbody.barnes_hut import QuadNode
 from nbody.system import System
 from nbody.io import load_system
+from nbody.constants import G, eps
 
 
 def test_from_system_computes_correct_bounds():
@@ -88,3 +89,54 @@ def test_quadrant_indexing():
     assert root._quadrant_index(-5, -5) == 2
 
     assert root._quadrant_index(0, 5) == 0
+
+
+def walk_to_leaf(root, x, y):
+    # Follows (x, y) down from the root, one _quadrant_index step per level,
+    # and returns the leaf it lands in along with how deep that leaf is
+    node = root
+    depth = 0
+    while all(c is not None for c in node.children):
+        node = node.children[node._quadrant_index(x, y)]
+        depth += 1
+    return node, depth
+
+
+def test_max_depth():
+    root = QuadNode(0, 0, 10)
+    depth_count = 0
+    cluster_x = 5
+    cluster_y = 5
+
+    root.insert(cluster_x, cluster_y, 2)
+    root.insert(cluster_x, cluster_y, 1)
+    root.insert(cluster_x, cluster_y, 3)
+    root.insert(1, 1, 2)
+    root.insert(-5, 5, 10)
+
+    curr_node = root
+
+    while all(c is not None for c in curr_node.children):
+        curr_node = curr_node.children[curr_node._quadrant_index(
+            cluster_x, cluster_y)]
+        depth_count += 1
+
+    assert QuadNode.MAX_DEPTH == 20
+    assert depth_count == root.MAX_DEPTH
+    assert curr_node.particle == [
+        (cluster_x, cluster_y, 2), (cluster_x, cluster_y, 1), (cluster_x, cluster_y, 3)]
+    assert root.mass == (2+1+3+2+10)
+
+    # mass * x and mass * y summed over every body, worked out by hand:
+    # x: 2*5 + 1*5 + 3*5 + 2*1 + 10*(-5) = -18
+    # y: 2*5 + 1*5 + 3*5 + 2*1 + 10*5 = 82
+    assert root.weighted_position_sum == [-18.0, 82.0]
+
+    # The other two bodies each end up alone in their own leaf, so the
+    # cluster didn't disturb ordinary insertion
+    leaf, depth = walk_to_leaf(root, 1, 1)
+    assert leaf.particle == [(1, 1, 2)]
+
+    leaf, depth = walk_to_leaf(root, -5, 5)
+    assert leaf.particle == [(-5, 5, 10)]
+    assert depth == 1
