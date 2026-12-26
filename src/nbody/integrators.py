@@ -10,7 +10,13 @@ def leap_frog_step(system, G, eps, dt, force_function=compute_accelerations):
     Mutates system.positions and system.velocities in place. Does not return a value.
     dt represents the size of the time step.
     G is the gravitational constant from forces.py.
-    eps is a softener to prevent division by zero."""
+    eps is a softener to prevent division by zero.
+    force_function computes the accelerations. It is called as
+    force_function(system, G, eps) and must return an (N, 3) array of
+    accelerations, like compute_accelerations. The default is the brute-force
+    calculation. To use the Barnes-Hut tree, pass
+    partial(compute_accelerations_barnes_hut, theta=...) so theta is fixed.
+    It is called twice per step, once before and once after the drift."""
 
     initial_accelerations = force_function(system, G, eps)
 
