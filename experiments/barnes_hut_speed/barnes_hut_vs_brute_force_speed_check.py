@@ -7,29 +7,13 @@ from nbody.simulation import Simulation
 from nbody.forces import compute_accelerations
 from nbody.barnes_hut import compute_accelerations_barnes_hut
 from nbody.system import System
+from nbody.helper_functions import build_rand_system
 from functools import partial
 
 import time
-import random
 
 
 SEED = 42
-
-
-def build_rand_system(N, seed):
-    random.seed(seed)
-    bodies = []
-    velocities = []
-    masses = []
-    for _ in range(N):
-        b = [random.uniform(1, 100), random.uniform(1, 100), 0]
-        v = [0, 0, 0]
-        m = random.uniform(1, 100)
-        bodies.append(b)
-        velocities.append(v)
-        masses.append(m)
-
-    return System(bodies, velocities, masses)
 
 
 def timer(function, setup=None):
@@ -58,7 +42,7 @@ def reset_sim_to_original_pos_vel(sim, positions, velocities):
 
 
 def run_for_n(N, thetas):
-    system = build_rand_system(N, seed=SEED)
+    system = build_rand_system(N, SEED, True)
 
     min_brute_time = min(
         timer(lambda: compute_accelerations(system, G=1, eps=1e-20)))
@@ -82,7 +66,7 @@ def run_for_n(N, thetas):
 
 
 def physics_sanity_check(N):
-    system = build_rand_system(N, SEED)
+    system = build_rand_system(N, SEED, True)
 
     sanity_brute = compute_accelerations(system, G=1, eps=1e-20)
     sanity_tree = compute_accelerations_barnes_hut(
@@ -95,7 +79,7 @@ def physics_sanity_check(N):
 
 
 def time_one_step_simulation(N, thetas):
-    brute_system = build_rand_system(N, SEED)
+    brute_system = build_rand_system(N, SEED, True)
     brute_system_original = [
         brute_system.positions.copy(), brute_system.velocities.copy()]
     tree_time = []
@@ -104,7 +88,7 @@ def time_one_step_simulation(N, thetas):
     brute_time = timer(lambda: brute_sim.run(1), partial(
         reset_sim_to_original_pos_vel, brute_sim, brute_system_original[0], brute_system_original[1]))
 
-    tree_system = build_rand_system(N, SEED)
+    tree_system = build_rand_system(N, SEED, True)
     tree_system_original = [
         tree_system.positions.copy(), tree_system.velocities.copy()]
 

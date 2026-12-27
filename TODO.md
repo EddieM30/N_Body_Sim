@@ -18,7 +18,7 @@ Branch in progress: `barnes-hut`
 
 - [x] Update the main README for the tree and `force_function`
 - [x] Add the `force_function` line to the `leap_frog_step` docstring
-- [ ] Merge `barnes-hut` into `master`
+- [x] Merge `barnes-hut` into `master`
 
 ## Later
 
