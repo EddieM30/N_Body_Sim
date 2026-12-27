@@ -26,7 +26,7 @@ class QuadNode:
 
         # Holds references to subdivided regions of the current region
         # (self.children layout: [NW, NE, SW, SE])
-        self.children = [None, None, None, None]
+        self.children: list[QuadNode | None] = [None, None, None, None]
 
     @classmethod
     def from_system(cls, system: System):

@@ -7,38 +7,13 @@ from nbody.simulation import Simulation
 from nbody.forces import compute_accelerations
 from nbody.barnes_hut import compute_accelerations_barnes_hut
 from nbody.system import System
-from nbody.helper_functions import build_rand_system
+from nbody.helper_functions import build_rand_system, reset_sim_to_original_pos_vel, timer
 from functools import partial
 
 import time
 
 
 SEED = 42
-
-
-def timer(function, setup=None):
-    time_list = []
-    if setup is not None:
-        setup()
-    function()
-    for _ in range(5):
-        if setup is not None:
-            setup()
-        start = time.perf_counter()
-        function()
-        end = time.perf_counter()
-
-        timing = end - start
-        time_list.append(timing)
-    return time_list
-
-
-def reset_sim_to_original_pos_vel(sim, positions, velocities):
-    pos = positions.copy()
-    vel = velocities.copy()
-
-    sim.system.positions = pos
-    sim.system.velocities = vel
 
 
 def run_for_n(N, thetas):
