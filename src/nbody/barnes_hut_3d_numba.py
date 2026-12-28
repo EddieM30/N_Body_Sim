@@ -1,0 +1,155 @@
+import numpy as np
+
+
+def create_node(center_x, center_y, center_z, half_width, masses, centers, half_widths, weighted_pos_sums, particles, children, counter):
+    if counter[0] == len(masses):
+        return -1
+
+    node = counter[0]
+
+    centers[node, 0] = center_x
+    centers[node, 1] = center_y
+    centers[node, 2] = center_z
+
+    weighted_pos_sums[node, 0] = 0.0
+    weighted_pos_sums[node, 1] = 0.0
+    weighted_pos_sums[node, 2] = 0.0
+
+    children[node, :] = -1
+    masses[node] = 0.0
+    half_widths[node] = half_width
+
+    particles[node] = -1
+
+    counter[0] += 1
+
+    return node
+
+
+def build_tree(positions, masses, nodes_per_body=8):
+    N = len(masses)
+
+    if nodes_per_body > 256:
+        raise RuntimeError(
+            "The tree needed more than the maximum number of nodes per body: bodies either extremely clustered or sitting on each other")
+
+    if positions.shape != (N, 3):
+        raise TypeError("Positions must match shape (N, 3)")
+
+    capacity = nodes_per_body*N
+
+    min_x = max_x = positions[0, 0]
+    min_y = max_y = positions[0, 1]
+    min_z = max_z = positions[0, 2]
+
+    for body in positions:
+        if body[0] > max_x:
+            max_x = body[0]
+        if body[0] < min_x:
+            min_x = body[0]
+        if body[1] > max_y:
+            max_y = body[1]
+        if body[1] < min_y:
+            min_y = body[1]
+        if body[2] > max_z:
+            max_z = body[2]
+        if body[2] < min_z:
+            min_z = body[2]
+
+    center_x = (min_x + max_x) / 2
+    center_y = (min_y + max_y) / 2
+    center_z = (min_z + max_z) / 2
+
+    half_width = (max(max_x - min_x, max_y -
+                      min_y, max_z - min_z) / 2 * 1.05)
+
+    node_masses = np.ones(capacity)
+    node_half_widths = np.zeros(capacity)
+    node_particles = np.zeros(capacity, dtype=np.int64)
+    node_centers = np.zeros((capacity, 3))
+    node_weighted_pos_sums = np.ones((capacity, 3))
+    node_children = np.zeros((capacity, 8,), dtype=np.int64)
+    node_counter = np.zeros(1, dtype=np.int64)
+
+    node = create_node(center_x, center_y, center_z, half_width, node_masses,
+                       node_centers, node_half_widths, node_weighted_pos_sums, node_particles, node_children, node_counter)
+
+    tree = (node_masses, node_centers, node_half_widths,
+            node_weighted_pos_sums, node_particles, node_children)
+    return (tree, node_counter[0])
+
+
+def octant_index(x, y, z, center_x, center_y, center_z):
+    index_return = 0
+
+    index_return += 1 if x > center_x else 0
+    index_return += 2 if y > center_y else 0
+    index_return += 4 if z > center_z else 0
+
+    return index_return
+
+
+def insert(tree_tup, positions, masses, body_id):
+    node_id = 0
+    tree, counter = tree_tup
+    node_masses = tree[0]
+    node_centers = tree[1]
+    node_half_widths = tree[2]
+    node_weighted_pos_sums = tree[3]
+    node_particles = tree[4]
+    node_children = tree[5]
+
+    while True:
+        if node_particles[node_id] == -1 and all(c == -1 for c in node_children[node_id]):
+            node_particles[node_id] = body_id
+            update_mass_and_weight_pos_sum(
+                node_masses, positions, masses, node_weighted_pos_sums, node_id, body_id)
+            return 0
+
+        if node_particles[node_id] != -1:
+            if counter[0] + 8 > len(node_masses):
+                return -1
+
+            old_body_ref = node_particles[node_id]
+            node_particles[node_id] = -1
+
+            new_half_width = node_half_widths[node_id] / 2
+
+            for i in range(8):
+                dx = new_half_width if (i & 1) else -new_half_width
+                dy = new_half_width if (i & 2) else -new_half_width
+                dz = new_half_width if (i & 4) else -new_half_width
+
+                center_x = node_centers[node_id, 0] + dx
+                center_y = node_centers[node_id, 1] + dy
+                center_z = node_centers[node_id, 2] + dz
+
+                new_node = create_node(center_x, center_y, center_z, new_half_width, node_masses,
+                                       node_centers, node_half_widths, node_weighted_pos_sums, node_particles, node_children, counter)
+                node_children[node_id][i] = new_node
+
+            octant = octant_index(positions[old_body_ref][0], positions[old_body_ref]
+                                  [1], positions[old_body_ref][2], node_centers[node_id, 0], node_centers[node_id, 1], node_centers[node_id, 2])
+
+            child = node_children[node_id, octant]
+            update_mass_and_weight_pos_sum(
+                node_masses, positions, masses, node_weighted_pos_sums, child, old_body_ref)
+            node_particles[child] = old_body_ref
+
+        else:
+            octant = octant_index(positions[body_id][0], positions[body_id]
+                                  [1], positions[body_id][2], node_centers[node_id, 0], node_centers[node_id, 1], node_centers[node_id, 2])
+            child = node_children[node_id, octant]
+            update_mass_and_weight_pos_sum(
+                node_masses, positions, masses, node_weighted_pos_sums, node_id, body_id)
+            node_id = child
+
+
+def update_mass_and_weight_pos_sum(node_masses, positions, masses, node_weighted_pos_sums, node_id, body_id):
+    node_masses[node_id] += masses[body_id]
+    node_weighted_pos_sums[node_id][0] += (masses[body_id]
+                                           * positions[body_id][0])
+    node_weighted_pos_sums[node_id][1] += (masses[body_id]
+                                           * positions[body_id][1])
+    node_weighted_pos_sums[node_id][2] += (masses[body_id]
+                                           * positions[body_id][2])
