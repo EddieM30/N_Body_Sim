@@ -22,7 +22,7 @@ Branch in progress: `barnes-hut`
 
 ## Later
 
-- [ ] 3D octree (the tree is 2D only, so it is not equivalent to brute force for the non-planar solar system)
+- [x] 3D octree (the tree is 2D only, so it is not equivalent to brute force for the non-planar solar system)
 - [ ] Integrator: reuse accelerations between steps to halve force evaluations
 - [x] Main README headline for the solar system accuracy experiment
 - [ ] Fix or remove the print-only test in `tests/test_circular_orbit.py`

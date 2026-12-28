@@ -224,7 +224,14 @@ class OctNode:
         return (ax, ay, az)
 
     def __str__(self) -> str:
-        pass
+        return f"""Center_x: {self.center_x}
+        Center_y: {self.center_y}
+        Center_z: {self.center_z}
+        Half_width: {self.half_width}
+        Mass: {self.mass}
+        Weighted Position Sum: {self.weighted_position_sum}
+        Particle: {self.particle}
+        Children: {self.children}"""
 
     def print_tree(self):
         pass
@@ -252,7 +259,7 @@ def compute_accelerations_barnes_hut_3d(system, G, eps, theta):
         root.insert(x, y, z, mass)
 
     # Phase 2: query the completed tree once per body, writing results into
-    # the pre-allocated array. z-column stays 0 -- the tree is 2D only.
+    # the pre-allocated (N, 3) array, one (ax, ay, az) row per body.
     for i in range(N):
         x = system.positions[i, 0]
         y = system.positions[i, 1]
