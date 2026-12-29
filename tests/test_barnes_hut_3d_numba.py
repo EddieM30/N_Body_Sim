@@ -312,10 +312,6 @@ def test_compute_accelerations_barnes_hut_3d_flat_nonzero_theta():
         system, 1, 1e-20, 0.1)
     barnes_tree = compute_accelerations_barnes_hut_3d(system, 1, 1e-20, 0.1)
 
-    print(len(flat_barnes))
-    print(len(barnes_tree))
-    print(np.max(np.abs(flat_barnes - barnes_tree)))
-
     np.testing.assert_allclose(flat_barnes, barnes_tree)
 
 
@@ -334,3 +330,29 @@ def test_hand_calculated_two_body_z_axis():
     expected_acc = [[0, 0, 0.75], [0, 0, -0.25]]
 
     flat_barnes = compute_accelerations_barnes_hut_3d_flat(system, 1, 1e-20, 0)
+
+
+def test_force_query_identical_position():
+    system = System([[1, 1, 1], [1, 1, 1], [1, 1, 1], [50, 50, 50]],
+                    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+                    [3, 2, 1, 4])
+
+    flat_barnes = compute_accelerations_barnes_hut_3d_flat(
+        system, 1, 1e-20, 0)
+    brute = compute_accelerations(system, 1, 1e-20)
+    assert np.isfinite(flat_barnes).all()
+    np.testing.assert_allclose(brute, flat_barnes)
+
+
+def test_force_query_lone_body():
+    system = System([[3, 2, 7]],
+                    [[0, 0, 0]],
+                    [2])
+
+    flat_barnes = compute_accelerations_barnes_hut_3d_flat(
+        system, 1, 1e-20, 0.5)
+
+    assert flat_barnes.shape == (1, 3)
+
+    for i in range(3):
+        assert flat_barnes[0, i] == 0
