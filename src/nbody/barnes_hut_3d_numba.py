@@ -252,3 +252,25 @@ def force_query(tree_tup, positions, masses, body_id, G, eps, theta):
                 b = next_body[b]
 
     return (ax, ay, az)
+
+
+def compute_accelerations_barnes_hut_3d_flat(system, G, eps, theta):
+    positions = system.positions
+    masses = system.masses
+
+    acc_array = np.zeros((len(positions), 3))
+
+    fill_acceleration_array(acc_array, positions,
+                            masses, build_tree(positions, masses), G, eps, theta)
+
+    return acc_array
+
+
+def fill_acceleration_array(acc_array, positions, masses, tree_tuple, G, eps, theta):
+    for i in range(len(positions)):
+        ax, ay, az = force_query(
+            tree_tuple, positions, masses, i, G, eps, theta)
+
+        acc_array[i, 0] = ax
+        acc_array[i, 1] = ay
+        acc_array[i, 2] = az
