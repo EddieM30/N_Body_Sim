@@ -1,5 +1,7 @@
 import numpy as np
 
+MAX_DEPTH = 20
+
 
 def create_node(center_x, center_y, center_z, half_width, masses, centers, half_widths, weighted_pos_sums, particles, children, counter):
     if counter[0] == len(masses):
@@ -65,12 +67,13 @@ def build_tree(positions, masses, nodes_per_body=8):
         node_weighted_pos_sums = np.ones((capacity, 3))
         node_children = np.full((capacity, 8), -1, dtype=np.int64)
         node_counter = np.zeros(1, dtype=np.int64)
+        next_body = np.full((N), -1, dtype=np.int64)
 
         node = create_node(center_x, center_y, center_z, half_width, node_masses,
                            node_centers, node_half_widths, node_weighted_pos_sums, node_particles, node_children, node_counter)
 
         tree = (node_masses, node_centers, node_half_widths,
-                node_weighted_pos_sums, node_particles, node_children)
+                node_weighted_pos_sums, node_particles, node_children, next_body)
 
         result = 0
         for i in range(len(masses)):
@@ -98,6 +101,7 @@ def octant_index(x, y, z, center_x, center_y, center_z):
 
 def insert(tree_tup, positions, masses, body_id):
     node_id = 0
+    depth_counter = 0
     tree, counter = tree_tup
     node_masses = tree[0]
     node_centers = tree[1]
@@ -105,9 +109,17 @@ def insert(tree_tup, positions, masses, body_id):
     node_weighted_pos_sums = tree[3]
     node_particles = tree[4]
     node_children = tree[5]
+    next_body = tree[6]
 
     while True:
         if node_particles[node_id] == -1 and all(c == -1 for c in node_children[node_id]):
+            node_particles[node_id] = body_id
+            update_mass_and_weight_pos_sum(
+                node_masses, positions, masses, node_weighted_pos_sums, node_id, body_id)
+            return 0
+
+        if depth_counter >= MAX_DEPTH:
+            next_body[body_id] = node_particles[node_id]
             node_particles[node_id] = body_id
             update_mass_and_weight_pos_sum(
                 node_masses, positions, masses, node_weighted_pos_sums, node_id, body_id)
@@ -150,6 +162,7 @@ def insert(tree_tup, positions, masses, body_id):
             update_mass_and_weight_pos_sum(
                 node_masses, positions, masses, node_weighted_pos_sums, node_id, body_id)
             node_id = child
+            depth_counter += 1
 
 
 def update_mass_and_weight_pos_sum(node_masses, positions, masses, node_weighted_pos_sums, node_id, body_id):

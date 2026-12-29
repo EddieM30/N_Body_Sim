@@ -1,6 +1,8 @@
 import numpy as np
 from nbody.barnes_hut_3d_numba import create_node, build_tree
 from nbody.system import System
+import nbody.barnes_hut_3d_numba as tree_module
+import pytest
 
 
 def test_create_node():
@@ -245,3 +247,46 @@ def test_close_pair_parent_equals_sum_of_children():
         assert np.isclose(node_masses[node], np.sum(node_masses[kids]))
         np.testing.assert_allclose(
             weighted_pos_sums[node], np.sum(weighted_pos_sums[kids], axis=0))
+
+
+def test_max_depth():
+    system = System([[1, 1, 1], [1, 1, 1], [1, 1, 1], [50, 50, 50]],
+                    [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+                    [3, 2, 1, 4])
+
+    tree, counter = build_tree(system.positions, system.masses)
+    node_masses = tree[0]
+    node_weighted_pos_sums = tree[3]
+    node_children = tree[5]
+    node_particles = tree[4]
+    next_body = tree[6]
+    node_half_widths = tree[2]
+
+    assert node_particles[153] == 2
+    assert next_body[2] == 1
+    assert next_body[1] == 0
+
+    assert node_masses[153] == 6
+    assert node_masses[0] == 10
+
+    for axis in range(3):
+        assert node_weighted_pos_sums[0, axis] == 206
+
+    expected = 25.7
+    for i in range(1, 21):
+        expected = expected / 2
+
+    np.testing.assert_allclose(node_half_widths[153], expected, atol=1e-6)
+
+    assert counter[0] == 1 + (20 * 8)
+
+    assert len(tree[0]) > 8 * 4
+
+
+def test_raises_on_over_capacity(monkeypatch):
+    monkeypatch.setattr(tree_module, "MAX_DEPTH", 100)
+    system = System([[1, 1, 1], [1, 1, 1]],
+                    [[0, 0, 0], [0, 0, 0]],
+                    [2, 3])
+    with pytest.raises(RuntimeError):
+        build_tree(system.positions, system.masses)
