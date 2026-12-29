@@ -1,8 +1,11 @@
-import numpy as np
-from nbody.barnes_hut_3d_numba import create_node, build_tree
-from nbody.system import System
-import nbody.barnes_hut_3d_numba as tree_module
 import pytest
+import numpy as np
+from nbody.barnes_hut_3d_numba import create_node, build_tree, compute_accelerations_barnes_hut_3d_flat
+from nbody.system import System
+from nbody.helper_functions import build_rand_system
+from nbody.forces import compute_accelerations
+from nbody.barnes_hut_3d import compute_accelerations_barnes_hut_3d
+import nbody.barnes_hut_3d_numba as tree_module
 
 
 def test_create_node():
@@ -290,3 +293,44 @@ def test_raises_on_over_capacity(monkeypatch):
                     [2, 3])
     with pytest.raises(RuntimeError):
         build_tree(system.positions, system.masses)
+
+
+def test_compute_accelerations_barnes_hut_3d_flat_exact():
+    system = build_rand_system(100, 42)
+
+    brute_arr = compute_accelerations(system, 1, 1e-20)
+    barnes_arr = compute_accelerations_barnes_hut_3d_flat(
+        system, 1, 1e-20, 0)
+
+    np.testing.assert_allclose(brute_arr, barnes_arr)
+
+
+def test_compute_accelerations_barnes_hut_3d_flat_nonzero_theta():
+    system = build_rand_system(100, 42)
+
+    flat_barnes = compute_accelerations_barnes_hut_3d_flat(
+        system, 1, 1e-20, 0.1)
+    barnes_tree = compute_accelerations_barnes_hut_3d(system, 1, 1e-20, 0.1)
+
+    print(len(flat_barnes))
+    print(len(barnes_tree))
+    print(np.max(np.abs(flat_barnes - barnes_tree)))
+
+    np.testing.assert_allclose(flat_barnes, barnes_tree)
+
+
+def test_hand_calculated_three_body_planar():
+    system = System([[0, 0, 0], [3, 0, 0], [0, 4, 0]],
+                    [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
+                    [1, 2, 3])
+    expected_acc = [[2/9, 0.1875, 0],
+                    [-0.1831111, 0.096, 0], [0.048, -0.1265, 0]]
+    flat_barnes = compute_accelerations_barnes_hut_3d_flat(system, 1, 1e-20, 0)
+
+
+def test_hand_calculated_two_body_z_axis():
+    system = System([[0, 0, 0], [0, 0, 2]], [[0, 0, 0], [0, 0, 0]], [1, 3])
+
+    expected_acc = [[0, 0, 0.75], [0, 0, -0.25]]
+
+    flat_barnes = compute_accelerations_barnes_hut_3d_flat(system, 1, 1e-20, 0)
