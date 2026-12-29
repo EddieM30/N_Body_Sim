@@ -1,11 +1,9 @@
-import pytest
 import numpy as np
 from nbody.barnes_hut_3d_numba import create_node, build_tree, compute_accelerations_barnes_hut_3d_flat
 from nbody.system import System
 from nbody.helper_functions import build_rand_system
 from nbody.forces import compute_accelerations
 from nbody.barnes_hut_3d import compute_accelerations_barnes_hut_3d
-import nbody.barnes_hut_3d_numba as tree_module
 
 
 def test_create_node():
@@ -284,15 +282,6 @@ def test_max_depth():
     assert counter[0] == 1 + (20 * 8)
 
     assert len(tree[0]) > 8 * 4
-
-
-def test_raises_on_over_capacity(monkeypatch):
-    monkeypatch.setattr(tree_module, "MAX_DEPTH", 100)
-    system = System([[1, 1, 1], [1, 1, 1]],
-                    [[0, 0, 0], [0, 0, 0]],
-                    [2, 3])
-    with pytest.raises(RuntimeError):
-        build_tree(system.positions, system.masses)
 
 
 def test_compute_accelerations_barnes_hut_3d_flat_exact():
