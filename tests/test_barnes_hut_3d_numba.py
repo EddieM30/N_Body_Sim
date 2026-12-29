@@ -75,11 +75,10 @@ def test_build_tree_against_planar_expected_vals():
 
     expected_centers = [1.5, 2.0, 0.0]
     expected_half_width = 2.1
-    expected_counter = 1
 
     np.testing.assert_equal(tree[1][0], expected_centers)
     np.testing.assert_equal(tree[2][0], expected_half_width)
-    np.testing.assert_equal(counter, expected_counter)
+    assert (counter[0] - 1) % 8 == 0
 
 
 def test_build_tree_against_3d_expected_vals():
@@ -93,12 +92,156 @@ def test_build_tree_against_3d_expected_vals():
 
     expected_centers = [88.5, 77.0, 116.5]
     expected_half_width = 87.675
-    expected_counter = 1
 
     np.testing.assert_equal(tree[1][0], expected_centers)
     np.testing.assert_equal(tree[2][0], expected_half_width)
-    np.testing.assert_equal(counter, expected_counter)
+    assert (counter[0] - 1) % 8 == 0
 
 
-def test_insert():
-    pass
+def test_build_tree_one_body():
+    system = System(
+        [[1, 1, 1]],
+        [[0, 0, 0]],
+        [3]
+    )
+
+    node_id = 0
+    body_id = 0
+
+    tree, counter = build_tree(system.positions, system.masses)
+    node_particles = tree[4]
+    node_masses = tree[0]
+    weighted_pos_sums = tree[3]
+
+    assert node_particles[node_id] == body_id
+
+    assert node_masses[node_id] == system.masses[body_id]
+
+    assert counter[0] == 1
+
+    assert weighted_pos_sums[node_id, 0] == 3
+    assert weighted_pos_sums[node_id, 1] == 3
+    assert weighted_pos_sums[node_id, 2] == 3
+
+
+def test_build_tree_two_body():
+    # Opposite corners of the bounding box: body 0 lands in octant 0 (node 1),
+    # body 1 in octant 7 (node 8), because the root's children are created in
+    # octant order right after the root.
+    system = System(
+        [[1, 1, 1], [9, 9, 9]],
+        [[0, 0, 0], [0, 0, 0]],
+        [3, 2]
+    )
+
+    tree, counter = build_tree(system.positions, system.masses)
+
+    node_masses = tree[0]
+    weighted_pos_sums = tree[3]
+    node_particles = tree[4]
+    node_children = tree[5]
+
+    assert counter[0] == 9
+
+    assert node_particles[0] == -1
+    assert node_particles[1] == 0
+    assert node_particles[8] == 1
+    for node in range(2, 8):
+        assert node_particles[node] == -1
+        assert node_masses[node] == 0
+
+    np.testing.assert_equal(node_children[0], [1, 2, 3, 4, 5, 6, 7, 8])
+
+    assert node_masses[0] == 5
+    assert node_masses[1] == 3
+    assert node_masses[8] == 2
+
+    np.testing.assert_equal(weighted_pos_sums[0], [21, 21, 21])
+    np.testing.assert_equal(weighted_pos_sums[1], [3, 3, 3])
+    np.testing.assert_equal(weighted_pos_sums[8], [18, 18, 18])
+
+
+def build_close_pair_tree():
+    # Two bodies very close together plus one far away. The far body makes the
+    # root large, so the close pair shares an octant for about ten levels.
+    # 8 nodes per body is far too small, so build_tree has to retry.
+    system = System(
+        [[1, 1, 1], [1.1, 1.1, 1.1], [100, 100, 100]],
+        [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
+        [3, 2, 1]
+    )
+    tree, counter = build_tree(system.positions, system.masses)
+    return system, tree, counter
+
+
+def test_close_pair_tree_retries_with_more_capacity():
+    system, tree, counter = build_close_pair_tree()
+
+    initial_capacity = 8 * len(system.masses)
+
+    assert len(tree[0]) > initial_capacity
+    assert counter[0] > initial_capacity
+    assert (counter[0] - 1) % 8 == 0
+    assert counter[0] <= len(tree[0])
+
+
+def test_close_pair_tree_places_every_body_once():
+    system, tree, counter = build_close_pair_tree()
+    node_particles = tree[4]
+
+    placed = node_particles[node_particles != -1]
+
+    assert sorted(placed) == [0, 1, 2]
+
+
+def test_close_pair_leaves_hold_their_body():
+    system, tree, counter = build_close_pair_tree()
+    node_masses = tree[0]
+    node_centers = tree[1]
+    node_half_widths = tree[2]
+    node_particles = tree[4]
+
+    for body in range(3):
+        leaf = np.flatnonzero(node_particles == body)[0]
+
+        assert node_masses[leaf] == system.masses[body]
+        offset = np.abs(system.positions[body] - node_centers[leaf])
+        assert np.all(offset <= node_half_widths[leaf])
+
+
+def test_close_pair_internal_nodes_hold_no_body():
+    system, tree, counter = build_close_pair_tree()
+    node_particles = tree[4]
+    node_children = tree[5]
+
+    for node in range(counter[0]):
+        if np.any(node_children[node] != -1):
+            assert node_particles[node] == -1
+
+
+def test_close_pair_root_totals():
+    system, tree, counter = build_close_pair_tree()
+    node_masses = tree[0]
+    weighted_pos_sums = tree[3]
+
+    expected_weighted = np.sum(
+        system.masses[:, None] * system.positions, axis=0)
+
+    assert node_masses[0] == np.sum(system.masses)
+    np.testing.assert_allclose(weighted_pos_sums[0], expected_weighted)
+
+
+def test_close_pair_parent_equals_sum_of_children():
+    system, tree, counter = build_close_pair_tree()
+    node_masses = tree[0]
+    weighted_pos_sums = tree[3]
+    node_children = tree[5]
+
+    for node in range(counter[0]):
+        kids = node_children[node][node_children[node] != -1]
+        if len(kids) == 0:
+            continue
+
+        assert np.isclose(node_masses[node], np.sum(node_masses[kids]))
+        np.testing.assert_allclose(
+            weighted_pos_sums[node], np.sum(weighted_pos_sums[kids], axis=0))

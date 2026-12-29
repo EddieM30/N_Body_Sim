@@ -29,15 +29,10 @@ def create_node(center_x, center_y, center_z, half_width, masses, centers, half_
 def build_tree(positions, masses, nodes_per_body=8):
     N = len(masses)
 
-    if nodes_per_body > 256:
-        raise RuntimeError(
-            "The tree needed more than the maximum number of nodes per body: bodies either extremely clustered or sitting on each other")
-
     if positions.shape != (N, 3):
         raise TypeError("Positions must match shape (N, 3)")
 
     capacity = nodes_per_body*N
-
     min_x = max_x = positions[0, 0]
     min_y = max_y = positions[0, 1]
     min_z = max_z = positions[0, 2]
@@ -62,21 +57,33 @@ def build_tree(positions, masses, nodes_per_body=8):
 
     half_width = (max(max_x - min_x, max_y -
                       min_y, max_z - min_z) / 2 * 1.05)
+    while True:
+        node_masses = np.ones(capacity)
+        node_half_widths = np.zeros(capacity)
+        node_particles = np.full(capacity, -1, dtype=np.int64)
+        node_centers = np.zeros((capacity, 3))
+        node_weighted_pos_sums = np.ones((capacity, 3))
+        node_children = np.full((capacity, 8), -1, dtype=np.int64)
+        node_counter = np.zeros(1, dtype=np.int64)
 
-    node_masses = np.ones(capacity)
-    node_half_widths = np.zeros(capacity)
-    node_particles = np.zeros(capacity, dtype=np.int64)
-    node_centers = np.zeros((capacity, 3))
-    node_weighted_pos_sums = np.ones((capacity, 3))
-    node_children = np.zeros((capacity, 8,), dtype=np.int64)
-    node_counter = np.zeros(1, dtype=np.int64)
+        node = create_node(center_x, center_y, center_z, half_width, node_masses,
+                           node_centers, node_half_widths, node_weighted_pos_sums, node_particles, node_children, node_counter)
 
-    node = create_node(center_x, center_y, center_z, half_width, node_masses,
-                       node_centers, node_half_widths, node_weighted_pos_sums, node_particles, node_children, node_counter)
+        tree = (node_masses, node_centers, node_half_widths,
+                node_weighted_pos_sums, node_particles, node_children)
 
-    tree = (node_masses, node_centers, node_half_widths,
-            node_weighted_pos_sums, node_particles, node_children)
-    return (tree, node_counter[0])
+        result = 0
+        for i in range(len(masses)):
+            result = insert((tree, node_counter), positions, masses, i)
+            if result == -1:
+                nodes_per_body = nodes_per_body * 2
+                capacity = nodes_per_body * N
+                if nodes_per_body > 256:
+                    raise RuntimeError(
+                        "The tree needed more than the maximum number of nodes per body: bodies either extremely clustered or sitting on each other")
+                break
+        if result != -1:
+            return (tree, node_counter)
 
 
 def octant_index(x, y, z, center_x, center_y, center_z):
