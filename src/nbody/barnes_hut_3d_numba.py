@@ -173,3 +173,82 @@ def update_mass_and_weight_pos_sum(node_masses, positions, masses, node_weighted
                                            * positions[body_id][1])
     node_weighted_pos_sums[node_id][2] += (masses[body_id]
                                            * positions[body_id][2])
+
+
+def force_query(tree_tup, positions, masses, body_id, G, eps, theta):
+    tree, counter = tree_tup
+    node_masses = tree[0]
+    node_centers = tree[1]
+    node_half_widths = tree[2]
+    node_weighted_pos_sums = tree[3]
+    node_particles = tree[4]
+    node_children = tree[5]
+    next_body = tree[6]
+
+    x, y, z, mass = positions[body_id, 0], positions[body_id,
+                                                     1], positions[body_id, 2], masses[body_id]
+
+    ax, ay, az = 0.0, 0.0, 0.0
+    stack = np.full(150, -1, dtype=np.int64)
+
+    stack_pointer = 0
+    stack[stack_pointer] = 0
+
+    while stack_pointer >= 0:
+        node = stack[stack_pointer]
+        stack_pointer -= 1
+
+        if node_masses[node] == 0:
+            continue
+
+        if node_particles[node] == -1:
+            com_x = node_weighted_pos_sums[node, 0] / node_masses[node]
+            com_y = node_weighted_pos_sums[node, 1] / node_masses[node]
+            com_z = node_weighted_pos_sums[node, 2] / node_masses[node]
+
+            dist_from_com = ((x - com_x)**2 + (y - com_y)
+                             ** 2 + (z - com_z)**2)**0.5
+            full_width = 2 * node_half_widths[node]
+
+            inside_node = (node_centers[node, 0] + node_half_widths[node]) >= x >= (node_centers[node, 0] - node_half_widths[node]) and (
+                node_centers[node, 1] + node_half_widths[node]) >= y >= (node_centers[node, 1] - node_half_widths[node]) and (node_centers[node, 2] + node_half_widths[node]) >= z >= (node_centers[node, 2] - node_half_widths[node])
+
+            if not inside_node and full_width < theta * dist_from_com:
+                dx, dy, dz = com_x - x, com_y - y, com_z - z
+
+                dvector = (dx**2, dy**2, dz**2)
+                denominator = (
+                    dvector[0] + dvector[1] + dvector[2] + eps)**1.5
+
+                ax += (dx / denominator) * (G * node_masses[node])
+                ay += (dy / denominator) * (G * node_masses[node])
+                az += (dz / denominator) * (G * node_masses[node])
+            else:
+                for child in range(8):
+                    stack_pointer += 1
+                    stack[stack_pointer] = node_children[node, child]
+
+        else:
+            b = node_particles[node]
+
+            while b != -1:
+
+                px = positions[b, 0]
+                py = positions[b, 1]
+                pz = positions[b, 2]
+                pmass = masses[b]
+
+                if b != body_id:
+                    dx, dy, dz = px - x, py - y, pz - z
+
+                    dvector = (dx**2, dy**2, dz**2)
+                    denominator = (
+                        dvector[0] + dvector[1] + dvector[2] + eps)**1.5
+
+                    ax += (dx / denominator) * (G * pmass)
+                    ay += (dy / denominator) * (G * pmass)
+                    az += (dz / denominator) * (G * pmass)
+
+                b = next_body[b]
+
+    return (ax, ay, az)
