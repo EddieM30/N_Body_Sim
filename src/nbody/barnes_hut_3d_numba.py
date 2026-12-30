@@ -1,5 +1,5 @@
 import numpy as np
-from numba import njit
+from numba import njit, prange
 
 MAX_DEPTH = 20
 
@@ -263,18 +263,30 @@ def force_query(tree_tup, positions, masses, body_id, G, eps, theta):
 def compute_accelerations_barnes_hut_3d_flat(system, G, eps, theta):
     positions = system.positions
     masses = system.masses
+    tree, counter = build_tree(positions, masses)
+    node_masses = tree[0]
+    centers = tree[1]
+    half_widths = tree[2]
+    weighted_pos_sums = tree[3]
+    particles = tree[4]
+    children = tree[5]
+    body = tree[6]
 
     acc_array = np.zeros((len(positions), 3))
 
     fill_acceleration_array(acc_array, positions,
-                            masses, build_tree(positions, masses), G, eps, theta)
+                            masses, node_masses, centers, half_widths, weighted_pos_sums, particles, children, body, counter, G, eps, theta)
 
     return acc_array
 
 
-@njit
-def fill_acceleration_array(acc_array, positions, masses, tree_tuple, G, eps, theta):
-    for i in range(len(positions)):
+@njit(parallel=True)
+def fill_acceleration_array(acc_array, positions, masses, node_masses, centers, half_widths, weighted_pos_sums, particles, children, body, counter, G, eps, theta):
+    N = len(positions)
+    tree = [node_masses, centers, half_widths,
+            weighted_pos_sums, particles, children, body]
+    tree_tuple = (tree, counter)
+    for i in prange(N):
         ax, ay, az = force_query(
             tree_tuple, positions, masses, i, G, eps, theta)
 
