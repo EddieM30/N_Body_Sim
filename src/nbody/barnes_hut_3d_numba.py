@@ -4,7 +4,7 @@ from numba import njit, prange
 MAX_DEPTH = 20
 
 
-@njit
+@njit(cache=True)
 def create_node(center_x, center_y, center_z, half_width, masses, centers, half_widths, weighted_pos_sums, particles, children, counter):
     if counter[0] == len(masses):
         return -1
@@ -91,7 +91,7 @@ def build_tree(positions, masses, nodes_per_body=8):
             return (tree, node_counter)
 
 
-@njit
+@njit(cache=True)
 def octant_index(x, y, z, center_x, center_y, center_z):
     index_return = 0
 
@@ -102,7 +102,7 @@ def octant_index(x, y, z, center_x, center_y, center_z):
     return index_return
 
 
-@njit
+@njit(cache=True)
 def insert(tree_tup, positions, masses, body_id):
     node_id = 0
     depth_counter = 0
@@ -169,7 +169,7 @@ def insert(tree_tup, positions, masses, body_id):
             depth_counter += 1
 
 
-@njit
+@njit(cache=True)
 def update_mass_and_weight_pos_sum(node_masses, positions, masses, node_weighted_pos_sums, node_id, body_id):
     node_masses[node_id] += masses[body_id]
     node_weighted_pos_sums[node_id][0] += (masses[body_id]
@@ -180,7 +180,7 @@ def update_mass_and_weight_pos_sum(node_masses, positions, masses, node_weighted
                                            * positions[body_id][2])
 
 
-@njit
+@njit(cache=True)
 def force_query(tree_tup, positions, masses, body_id, G, eps, theta):
     tree, counter = tree_tup
     node_masses = tree[0]
@@ -280,7 +280,7 @@ def compute_accelerations_barnes_hut_3d_flat(system, G, eps, theta):
     return acc_array
 
 
-@njit(parallel=True)
+@njit(parallel=True, cache=True)
 def fill_acceleration_array(acc_array, positions, masses, node_masses, centers, half_widths, weighted_pos_sums, particles, children, body, counter, G, eps, theta):
     N = len(positions)
     tree = [node_masses, centers, half_widths,
