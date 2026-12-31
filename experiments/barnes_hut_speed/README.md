@@ -18,7 +18,7 @@ Written before running anything.
 - Random positions from a fixed seed, so every run uses the same systems. All z = 0, since the tree is 2D.
 - Values of N: 100, 1000, 2500, 5,000
 - `theta`: 0.25, 0.5, 1.0
-- What gets timed: A force evaluation, meaning one call of each function, so the tree's build is included. A full leapfrog step is two force evaluations plus a little array work, so as a check I will also time one full step at N = 1000 for each version and expect about twice the force time.
+- What gets timed: A force evaluation, meaning one call of each function, so the tree's build is included. A leapfrog step started from scratch is two force evaluations plus a little array work (inside a longer run the integrator now reuses the previous step's accelerations, so a step there is one evaluation; this experiment resets the simulation before every run, so it always times the two-evaluation case), so as a check I will also time one full step at N = 1000 for each version and expect about twice the force time.
 - Repeats per measurement and which number I report: 5 repeats, and I report the minimum, since it is the least affected by other programs on the laptop. (Added after the predictions: I also ran the whole script as 5 consecutive launches and report the median, across launches, of each launch's minimum. See Results.)
 - For the one-step check, the simulation is put back to its starting positions and velocities before every timed step (and before the warm-up), outside the timer, so every repeat times the same configuration.
 - Machine: Intel Core i5-8365U laptop (4 cores, 8 threads, 1.6 GHz base clock), 7.7 GB RAM, Windows 11 Home. Python 3.13.5 (64-bit) and NumPy 2.5.2.
@@ -87,7 +87,7 @@ The brute-force time depends only on N, so it is shown once per group. Brute for
 
 The last two columns are twice the single force-evaluation time at N = 1000, for comparison with the measured step times.
 
-A step costs about twice a force evaluation for both versions (within about 2%), as I expected, and the step speedups match the force-evaluation speedups at N = 1000 (0.17x, 0.42x, 1.07x). So the force-evaluation result carries over to the simulator. The step check is timing only: its accuracy rests on the force-level validation above, which used the same N, `theta` values and systems.
+A step costs about twice a force evaluation for both versions (within about 2%), as I expected, and the step speedups match the force-evaluation speedups at N = 1000 (0.17x, 0.42x, 1.07x). So the force-evaluation result carries over to the simulator. The step check is timing only: its accuracy rests on the force-level validation above, which used the same N, `theta` values and systems. These step timings were taken before the integrator reused accelerations between steps. The experiment resets the simulation before each run, so it still times the two-evaluation case. In a longer run a step costs about one force evaluation, not two, for both versions, so the step speedups stay the same and every run gets about twice as fast.
 
 ### Predictions
 
