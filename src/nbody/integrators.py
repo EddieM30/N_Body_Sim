@@ -4,10 +4,11 @@ from nbody.forces import compute_accelerations
 # call cutting the number of force evaluations in half
 
 
-def leap_frog_step(system, G, eps, dt, force_function=compute_accelerations):
+def leap_frog_step(system, G, eps, dt, force_function=compute_accelerations, accelerations=None):
     """KDK Leapfrog integrator.
     Advances the system forward by one timestep (dt).
-    Mutates system.positions and system.velocities in place. Does not return a value.
+    Mutates system.positions and system.velocities in place. Returns a list of accelerations
+    to be used in the next force calculation.
     dt represents the size of the time step.
     G is the gravitational constant from forces.py.
     eps is a softener to prevent division by zero.
@@ -16,9 +17,11 @@ def leap_frog_step(system, G, eps, dt, force_function=compute_accelerations):
     accelerations, like compute_accelerations. The default is the brute-force
     calculation. To use the Barnes-Hut tree, pass
     partial(compute_accelerations_barnes_hut, theta=...) so theta is fixed.
-    It is called twice per step, once before and once after the drift."""
-
-    initial_accelerations = force_function(system, G, eps)
+    It is called twice for the first step, then once after the drift."""
+    if accelerations is None:
+        initial_accelerations = force_function(system, G, eps)
+    else:
+        initial_accelerations = accelerations
 
     # Compute velocity using current acceleration, for half timestep
     first_kick = system.velocities + (initial_accelerations * (dt / 2))
@@ -31,3 +34,5 @@ def leap_frog_step(system, G, eps, dt, force_function=compute_accelerations):
 
     # Update velocity using the first kick and another half timestep
     system.velocities = first_kick + (new_accelerations * (dt / 2))
+
+    return new_accelerations

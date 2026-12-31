@@ -58,7 +58,7 @@ def time_one_step_simulation(N, thetas):
 
     brute_sim = Simulation(brute_system, 1, 1e-20, 0.1)
     brute_time = timer(lambda: brute_sim.run(1), partial(
-        reset_sim_to_original_pos_vel, brute_sim, brute_system_original[0], brute_system_original[1]))
+        reset_sim_to_original_pos_vel, brute_sim, brute_system_original[0], brute_system_original[1], None))
 
     tree_system = build_rand_system(N, SEED, True)
     tree_system_original = [
@@ -70,7 +70,7 @@ def time_one_step_simulation(N, thetas):
                               partial(compute_accelerations_barnes_hut, theta=theta))
 
         tree_time = timer(lambda: tree_sim.run(1), partial(
-            reset_sim_to_original_pos_vel, tree_sim, tree_system_original[0], tree_system_original[1]))
+            reset_sim_to_original_pos_vel, tree_sim, tree_system_original[0], tree_system_original[1], None))
         tree_time_list.append(tree_time)
 
     min_tree_list = []
