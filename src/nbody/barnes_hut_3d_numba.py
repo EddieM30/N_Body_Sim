@@ -77,18 +77,29 @@ def build_tree(positions, masses, nodes_per_body=8):
         tree = (node_masses, node_centers, node_half_widths,
                 node_weighted_pos_sums, node_particles, node_children, next_body)
 
-        result = 0
-        for i in range(len(masses)):
-            result = insert((tree, node_counter), positions, masses, i)
-            if result == -1:
-                nodes_per_body = nodes_per_body * 2
-                capacity = nodes_per_body * N
-                if nodes_per_body > 256:
-                    raise RuntimeError(
-                        "The tree needed more than the maximum number of nodes per body: bodies either extremely clustered or sitting on each other")
-                break
+        result = loop_over_bodies(
+            tree_tup=(tree, node_counter), positions=positions, masses=masses)
+
+        if result == -1:
+            nodes_per_body = nodes_per_body * 2
+            capacity = nodes_per_body * N
+        if nodes_per_body > 256:
+            raise RuntimeError(
+                "The tree needed more than the maximum number of nodes per body: bodies either extremely clustered or sitting on each other")
+
         if result != -1:
             return (tree, node_counter)
+
+
+@njit(cache=True)
+def loop_over_bodies(tree_tup, positions, masses):
+    tree, node_counter = tree_tup
+    result = 0
+    for i in range(len(masses)):
+        result = insert((tree, node_counter), positions, masses, i)
+        if result == -1:
+            return result
+    return result
 
 
 @njit(cache=True)
