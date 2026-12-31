@@ -10,10 +10,12 @@ class Simulation:
         self.eps = eps
         self.dt = dt
         self.force_function = force_function
+        self.accelerations = None
 
     def step(self):
-        leap_frog_step(self.system, self.G, self.eps,
-                       self.dt, self.force_function)
+        accelerations = leap_frog_step(self.system, self.G, self.eps,
+                                       self.dt, self.force_function, self.accelerations)
+        self.accelerations = accelerations
 
     def run(self, steps):
         N = self.system.positions.shape[0]

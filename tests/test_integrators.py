@@ -1,8 +1,10 @@
 import numpy as np
+from unittest.mock import Mock
 from nbody.system import System
 from nbody.forces import compute_accelerations, compute_potential_energy
 from nbody.constants import G, eps
 from nbody.integrators import leap_frog_step
+from nbody.helper_functions import build_rand_system, reset_sim_to_original_pos_vel
 
 
 def test_matches__hand_verified_output():
@@ -105,3 +107,49 @@ def test_zero_timestep_leaves_system_unchanged():
 
     np.testing.assert_equal(pos_copy, system.positions)
     np.testing.assert_equal(vel_copy, system.velocities)
+
+
+def test_leapfrog_reuse_accelerations():
+    system1 = build_rand_system(50, 33)  # No reuse
+    system2 = build_rand_system(50, 33)  # Reuse
+    acc = None
+
+    sys1_pos_vel = []
+    sys2_pos_vel = []
+
+    for _ in range(50):
+        leap_frog_step(system1, 1, 1e-20, 1)
+        sys1_pos_vel.append([[system1.positions], [system1.velocities]])
+
+    for _ in range(50):
+        acc = leap_frog_step(
+            system2, 1, 1e-20, 1, force_function=(compute_accelerations), accelerations=acc)
+        sys2_pos_vel.append([[system2.positions], [system2.velocities]])
+
+    np.testing.assert_equal(sys1_pos_vel[0][-1], sys2_pos_vel[0][-1])
+    np.testing.assert_equal(sys1_pos_vel, sys2_pos_vel)
+
+
+def test_leapfrog_with_reuse_makes_one_force_call_per_step():
+    system = build_rand_system(20, 33)
+    force = Mock(wraps=compute_accelerations)
+    steps = 10
+    acc = None
+
+    for _ in range(steps):
+        acc = leap_frog_step(system, 1, 1e-20, 0.1,
+                             force_function=force, accelerations=acc)
+
+    # One call for the first step's starting accelerations, then one per step.
+    assert force.call_count == steps + 1
+
+
+def test_leapfrog_without_reuse_makes_two_force_calls_per_step():
+    system = build_rand_system(20, 33)
+    force = Mock(wraps=compute_accelerations)
+    steps = 10
+
+    for _ in range(steps):
+        leap_frog_step(system, 1, 1e-20, 0.1, force_function=force)
+
+    assert force.call_count == 2 * steps

@@ -31,9 +31,14 @@ def build_rand_system(N, seed, planar=False):
     return System(bodies, velocities, masses)
 
 
-def reset_sim_to_original_pos_vel(sim, positions, velocities):
+def reset_sim_to_original_pos_vel(sim, positions, velocities, accelerations):
     pos = positions.copy()
     vel = velocities.copy()
+    if accelerations is not None:
+        acc = accelerations.copy()
+        sim.accelerations = acc
+    else:
+        sim.accelerations = None
 
     sim.system.positions = pos
     sim.system.velocities = vel
