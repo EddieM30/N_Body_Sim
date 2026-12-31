@@ -51,7 +51,7 @@ Note on how blind these are: before writing them I had already seen a few single
 - What gets timed: one call of each function, so the tree's build is included. A full leapfrog step is two force evaluations plus a little array work, so the force-evaluation result carries over to the simulator (this was confirmed in the 2D experiment, within about 2%).
 - **Compile time is excluded.** Before any timing, each compiled function is called once on a small system (a warm-up call), because numba compiles on the first call. The compile time itself, which can be several seconds, is not part of any reported number. It is reported separately as a one-off cost.
 - Repeats per measurement and which number I report: 5 repeats, and I report the minimum, then the median of that across 5 consecutive launches of the script, as in the 2D experiment.
-- Where the time goes: at N = 5,000 and theta = 0.5 I also time `build_tree` alone and the force loop alone, because the build is a serial Python loop and the force loop is parallel. This shows how much of the total is still serial.
+- Where the time goes: at N = 5,000 and all three thetas I also time the three steps of one force evaluation (`build_tree`, making the zeroed result array, and the parallel force loop `fill_acceleration_array`) one after another inside the same repetition, so the force loop always runs on the tree that was just built. This is a separate script (`build_vs_query_timing.py`) and it prints its results instead of storing them. It shows how much of the total is still serial.
 - Threads: numba uses all 8 logical threads by default. As an extra, I rerun the compiled tree at N = 5,000 with `NUMBA_NUM_THREADS=1` to separate the benefit of compiling from the benefit of running in parallel.
 - Machine: Intel Core i5-8365U laptop (4 cores, 8 threads, 1.6 GHz base clock), 7.7 GB RAM, Windows 11 Home. Python 3.13.5 (64-bit), NumPy 2.5.2, numba 0.68.1.
 
@@ -65,14 +65,14 @@ Before timing anything, I check that the compiled tree computes the same physics
 
 ## Limitations
 
-TODO:
-
-- One machine, with other programs on the laptop adding noise.
-- Uniform random positions only. Real systems (a galaxy, a cluster) are clustered, which makes the tree deeper and the work per body uneven, so these speedups may not carry over.
-- Each N uses a single random system, so the effect of the particular positions and masses is not measured. The 3D accuracy experiment found the error varied a lot between seeds.
-- Compile time is excluded, and the first call in a fresh session is slow. Whether this matters depends on how the simulator is run.
-- The tree build is still serial, so the parallel speedup is capped by it.
-- N stops at the largest value I could run brute force on, so any statement beyond that is extrapolation.
+- **One machine.** Everything ran on one 4-core laptop. The numbers depend on its core count and clock speed (a laptop chip can also slow down when hot), so the speedups are not portable. The ratios are more likely to carry over than the milliseconds.
+- **Uniform random positions only.** Real systems (a galaxy, a cluster) are clustered, which makes the tree deeper and the work per body uneven, so these speedups may not carry over.
+- **One random system per N (seed 33).** The effect of the particular positions and masses is not measured. The 3D accuracy experiment found the error varied a lot between seeds, and it shows here: the `theta` = 1.0 rows at N = 200, 300, 500 and 1,000 are invalid (error above 5%) for this seed, so those speedups mean little.
+- **Compile time is excluded.** The first call in a fresh session is slow, and the one-off compile time was not measured. Whether this matters depends on how the simulator is run: a long run hides it, a short script does not. `cache=True` stores the compiled code on disk, but a fresh install or a source change compiles again.
+- **The tree build is serial.** At N = 5,000 it costs about 34 ms at every `theta`, which is 86% of the call at `theta` = 1.0, so the parallel query cannot speed that case up much further. The build-against-query split was measured at one N only.
+- **N stops at 5,000.** That is the largest value I ran brute force on (N = 10,000 was not run), so any statement beyond it is extrapolation. The pure-Python tree was only compared up to N = 2,500.
+- **An unexplained timing.** Brute force at N = 200 (9.4 ms) takes almost as long as at N = 300 (10.3 ms) in every launch. I did not find the cause, so I would not read much into the brute-force times in that range.
+- **Timing, not accuracy.** Speedups are only quoted for rows that pass the 5% error check. Nothing here measures whether a given error is acceptable for a simulation, which depends on what the simulation is for.
 
 ## Results
 
@@ -189,9 +189,24 @@ The pure-Python tree was only timed up to N = 2,500. The difference column is th
 
 The compile speedup depends strongly on `theta`: at N = 2,500 it is 154x at `theta` = 0.25, 85x at 0.5 and 28x at 1.0.
 
+### Build time against query time
+
+At N = 5,000, medians over 5 launches (each launch is the minimum of 5 repeats), run back to back from a PowerShell loop with VS Code and everything else closed. All times in ms. "Hand-rolled" is the build, the zeros array and the force loop run in that order by the timing script; "full call" is `compute_accelerations_barnes_hut_3d_flat` timed the usual way.
+
+| theta | build | force loop (query) | hand-rolled total | full call | build share of full call | query share |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.25 | 34.1 | 83.5 | 117.9 | 118.5 | 29% | 70% |
+| 0.5 | 34.3 | 20.6 | 55.0 | 55.6 | 62% | 37% |
+| 1.0 | 34.1 | 4.5 | 38.9 | 39.8 | 86% | 11% |
+
+- **The pieces add up.** The hand-rolled total is within 0.5% to 2% of the full call at every theta (the zeros array takes about 0.01 ms), so the wrapper hides nothing.
+- **The serial build is a fixed cost of about 34 ms, whatever theta is.** The query shrinks as theta loosens, so the build takes a larger share: 29% at theta 0.25 and 86% at theta 1.0. This confirms the guess I could not test before: the build is what limits the compiled speedup at loose theta. At theta 1.0, brute force at N = 5,000 takes about 2.7 s (68.7 times the full call), so even a free query would leave a call of 34 ms, a speedup of about 80x instead of 68.7x. Only making the build faster could move the number much.
+- **The first attempt was wrong, and why.** I first timed `build_tree` alone, repeated back to back, and the force loop alone on one prebuilt tree. That gave a build of about 22 ms, and build plus query covered only 51% to 83% of the full call, with a gap of about 26 ms at every theta. The gap was constant, so it was not the query. Timing the steps in the order a real call runs them gives a build of 34 ms, so the back-to-back loop understated the build. My guess is memory reuse between repeated builds, but I did not test that. That first attempt was run in a different state of the laptop (its full call at theta 0.25 was 153 ms against 118.5 ms here), so the two sets of numbers should not be mixed.
+- **Caveat:** these three rows are one N, one seed and one machine, and the numbers are printed from the script rather than stored in `results.db`.
+
 ### Not measured yet
 
-These were planned in the Method section but have not been run: the build-time against force-loop-time split at N = 5,000, the 1-thread run, the one-off compile time, and N = 10,000.
+These were planned in the Method section but have not been run: the 1-thread run, the one-off compile time, and N = 10,000.
 
 ### Predictions
 
@@ -206,4 +221,4 @@ These were planned in the Method section but have not been run: the build-time a
 
 With the right inputs, `c` for the compiled tree at N = 2,500 and `theta` = 1.0 is 294 / 28.2 = 10.4, and the measured value is 10.4.
 
-**Why the compile speedup is smaller at loose `theta`: a guess I have not tested properly.** At loose `theta` the query is cheap, so the part that compiling helps least takes a larger share of the time. The build is a serial Python loop that calls the compiled `insert` once per body. As a quick check outside the stored data (one best-of-5 in a separate session), `build_tree` alone took 6.5 ms at N = 1,000 (the whole call at `theta` = 1.0 is 7.4 ms) and 15 ms at N = 5,000 (of 40 ms). That points to the build, but the proper build-against-query split in the Method section has not been done.
+**Why the compile speedup is smaller at loose `theta`: the serial build.** At loose `theta` the query is cheap, so the part that compiling helps least takes a larger share of the time. The build is a serial Python loop that calls the compiled `insert` once per body. The build-against-query measurement above confirms this: at N = 5,000 the build is about 34 ms at every theta, which is 86% of the call at `theta` = 1.0 and 29% at `theta` = 0.25.

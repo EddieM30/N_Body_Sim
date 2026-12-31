@@ -2,14 +2,12 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from functools import partial
+import time
 import numpy as np
 from nbody.simulation import Simulation
 from nbody.forces import compute_accelerations
 from nbody.barnes_hut import compute_accelerations_barnes_hut
 from nbody.helper_functions import build_rand_system, reset_sim_to_original_pos_vel, timer
-
-
-import time
 
 
 SEED = 42

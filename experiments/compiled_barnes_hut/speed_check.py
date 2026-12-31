@@ -7,26 +7,6 @@ from nbody.helper_functions import build_rand_system, timer
 from nbody.barnes_hut_3d_numba import compute_accelerations_barnes_hut_3d_flat
 from nbody.barnes_hut_3d import compute_accelerations_barnes_hut_3d
 
-# TODO (what the README promises that this script does not do yet):
-#
-# [ ] 1. Time the pure-Python 3D tree (compute_accelerations_barnes_hut_3d) at the
-#        smaller N only (it is slow). The README's third prediction needs it
-#        (N = 2,500, theta = 0.5, expect 55x to 110x slower than the compiled tree).
-# [ ] 2. Check the compiled tree matches the pure-Python tree (about 1e-12) at each
-#        theta, as the Validation section says.
-# [ ] 3. Build time against query time at N = 5,000, theta = 0.5: time build_tree
-#        alone and fill_acceleration_array alone, to see how much is still serial.
-# [ ] 4. Compile time: time the very first call (physics_sanity_check) and store it
-#        as a one-off number, kept out of every other timing.
-# [ ] 5. Thread count: one more launch with NUMBA_NUM_THREADS=1 (set it before numba
-#        is imported), and record the thread count in the database.
-# [ ] 6. N = 10,000: try brute force alone first to see if it fits in memory.
-# [ ] 7. Database tables for the new numbers (pure-Python times, build/query split,
-#        compile time, threads), next to force_results.
-# [ ] 8. Run the script 5 times in a row (VS Code closed) and report the median of
-#        each launch's minimum, as in the 2D experiment.
-# [ ] 9. After the runs: fill in the README Results, work out the real c for each N,
-#        and write which predictions held and which missed.
 
 SEED = 33
 
