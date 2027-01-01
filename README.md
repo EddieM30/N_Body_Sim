@@ -141,7 +141,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## AI assistance
 
-Claude (Anthropic's AI assistant, used through Claude Code) helped with this project. This is a learning project, and in the work through the 2D tree the author wrote most of the code, including the 2D Barnes-Hut tree, the `force_function` hook, the benchmark script, and the predictions in each experiment README, which were written before any results existed. The list below covers the work recorded in this repository's history from commit `72c4420` onward; I (Claude) have no record of how the earlier commits were made, so this note does not cover them.
+Claude (Anthropic's AI assistant, used through Claude Code) helped with this project. This is a learning project, and the author wrote the code, except where they specifically asked Claude to write something. The author also wrote the experiment predictions, before any results existed. The list below covers the work recorded in this repository's history from commit `72c4420` onward; I (Claude) have no record of how the earlier commits were made, so this note does not cover them.
 
 Claude's contributions:
 
@@ -149,8 +149,7 @@ Claude's contributions:
 - **Tests and fixes on request.** Wrote some tests and small fixes when asked, including the center-of-mass division-by-zero test and its fix check.
 - **Solar system accuracy experiment.** Drafted the README structure, helped with the JPL Horizons fetch and run scripts (body IDs, a steps-per-day parameter, the all-planets run), ran the experiments, and recorded the results next to the author's predictions.
 - **Barnes-Hut speed experiment.** Reviewed the benchmark design and the SQLite storage, queried the results database, drafted the Results section of its README, and wrote this README update and the `leap_frog_step` docstring.
-- **3D octree and compiled version.** Co-authored the commits for the pure-Python octree, the flat-array numba version, their tests, and the 3D accuracy and compiled speed experiments.
-- **Integrator and build speedups.** Co-authored acceleration reuse between steps, the compiled build loop, their test and the README updates.
+- **3D, compiled and speedup work.** Helped on the pure-Python and numba octrees, their experiments, acceleration reuse and the compiled build loop. As above, the code is the author's except where they asked Claude to write it.
 - **Git housekeeping.** Branch and merge cleanup, cherry-picks, and commit messages.
 
 Every commit Claude contributed to carries a `Co-Authored-By` trailer. List them with `git log --grep="Co-Authored-By"`.
