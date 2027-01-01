@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 docs/screenshots/*.tmp
 scratch/
+.idea/
