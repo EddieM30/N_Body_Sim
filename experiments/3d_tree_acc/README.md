@@ -2,7 +2,7 @@
 
 ## Question
 
-How close are the 3D Barnes-Hut octree's accelerations to brute force on genuinely 3D systems, at each `theta`, and which `theta` values are safe to use in a later 3D speed experiment?
+How close are the 3D Barnes-Hut octree's accelerations to brute force on genuinely 3D systems, at each `theta`, and which `theta` values are safe to use in a later 3D speed experiment? (That experiment has since been run: [compiled Barnes-Hut speed](../compiled_barnes_hut/README.md).)
 
 ## Hypothesis
 
